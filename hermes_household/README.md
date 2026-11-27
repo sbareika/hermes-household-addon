@@ -71,6 +71,8 @@ A running chat keeps the personality it started with. After an update that chang
 
 To go back, restore the add-on from the backup taken before the update, or revert the release in this repository and publish a higher version.
 
+After a restore, Home Assistant offers the newer release again. Do not install it: publish a higher version that reverts the change in this repository first, otherwise the next update brings the problem back. Restoring replaces the whole config folder with the backup, so anything the agent stored after the backup (memory, sessions) is lost.
+
 ## Release checklist
 
 1. Make the change in the repository.

@@ -1,4 +1,4 @@
-FROM nousresearch/hermes-agent:v0.23.3
+FROM nousresearch/hermes-agent:v0.23.4
 
 COPY --chmod=0755 run.sh /usr/local/bin/addon-run.sh
 COPY --chmod=0644 render_config.py /opt/household/render_config.py

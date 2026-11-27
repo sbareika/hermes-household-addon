@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7
+
+- Back to upstream Hermes Agent v0.23.4. This supersedes 0.1.6, which was only an upgrade drill.
+
 ## 0.1.6
 
 - Upgrade drill: pin upstream Hermes Agent v0.23.3 (previous release) to rehearse the update and rollback steps.
