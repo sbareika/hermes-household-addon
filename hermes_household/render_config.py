@@ -42,8 +42,10 @@ def own(path: Path, mode: int) -> None:
     os.chmod(path, mode)
 
 
-def csv(values) -> str:
-    return ",".join(str(v).strip() for v in values if str(v).strip())
+def csv(value) -> str:
+    # The HA form delivers these options as one comma-separated string.
+    parts = value.split(",") if isinstance(value, str) else value or []
+    return ",".join(str(v).strip() for v in parts if str(v).strip())
 
 
 def load_options() -> dict:
@@ -66,7 +68,7 @@ def render_config(options: dict) -> str:
 
 
 def render_env(options: dict) -> dict:
-    groups = csv(options.get("telegram_group_chats") or []) or NO_GROUPS
+    groups = csv(options.get("telegram_group_chats")) or NO_GROUPS
     env = {
         "TELEGRAM_BOT_TOKEN": options["telegram_bot_token"].strip(),
         "TELEGRAM_ALLOWED_USERS": csv(options["telegram_allowed_users"]),
@@ -100,7 +102,7 @@ def main() -> None:
         for key in ("telegram_bot_token", "llm_api_key", "llm_base_url", "llm_model")
         if not str(options.get(key) or "").strip()
     ]
-    if not options.get("telegram_allowed_users"):
+    if not csv(options.get("telegram_allowed_users")):
         missing.append("telegram_allowed_users")
     if missing:
         fail("set these add-on options before starting: " + ", ".join(missing))

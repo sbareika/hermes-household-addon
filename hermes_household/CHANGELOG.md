@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Fix: the allowed users and group chats options are comma-separated text, because the Home Assistant form cannot save them as lists.
+
 ## 0.1.0
 
 - First release: upstream Hermes Agent v0.23.4 as a Home Assistant add-on.

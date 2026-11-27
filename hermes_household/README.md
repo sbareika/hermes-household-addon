@@ -18,8 +18,8 @@ A thin Home Assistant add-on that runs the upstream [Hermes Agent](https://githu
 | Option | Description |
 | --- | --- |
 | `telegram_bot_token` | Bot token from BotFather. Secret. |
-| `telegram_allowed_users` | Numeric Telegram user IDs of the family members. Required. Everyone else is ignored. |
-| `telegram_group_chats` | Chat IDs of family groups where the bot may answer (mentions and replies only). Empty means every group is ignored. |
+| `telegram_allowed_users` | Comma-separated numeric Telegram user IDs of the family members, for example `111,222`. Required. Everyone else is ignored. |
+| `telegram_group_chats` | Comma-separated chat IDs of family groups (group IDs are negative) where the bot may answer (mentions and replies only). Empty means every group is ignored. |
 | `telegram_home_channel` | Chat ID for proactive messages (scheduled jobs). |
 | `llm_base_url` | OpenAI-compatible endpoint. Default: the Gemini API. |
 | `llm_api_key` | API key for that endpoint. Secret. |
