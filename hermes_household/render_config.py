@@ -56,7 +56,7 @@ def load_options() -> dict:
 
 
 def render_config(options: dict) -> str:
-    text = (AGENT_DIR / "config.template.yaml").read_text(encoding="utf-8")
+    text = (AGENT_DIR / "hermes.template.yaml").read_text(encoding="utf-8")
     # JSON strings are valid YAML scalars, so values cannot break the document.
     values = {
         "@@LLM_MODEL@@": json.dumps(options["llm_model"].strip()),

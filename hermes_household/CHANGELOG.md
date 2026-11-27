@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Rename the config template so the Supervisor no longer tries to read it as an add-on manifest (it logged an error on every store refresh).
+
 ## 0.1.1
 
 - Fix: the allowed users and group chats options are comma-separated text, because the Home Assistant form cannot save them as lists.

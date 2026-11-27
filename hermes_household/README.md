@@ -33,7 +33,9 @@ Larger personal files (for example sender rule lists in later changes) go in the
 
 ## How it works
 
-- `run.sh` renders `agent/config.template.yaml` and the options into `/config/hermes` (`HERMES_HOME`), copies `agent/SOUL.md`, and hands over to the upstream entrypoint, which runs the gateway in the foreground.
+No file other than the add-on manifest may be named `config.*`: the Supervisor reads every such file in the repository as an add-on manifest.
+
+- `run.sh` renders `agent/hermes.template.yaml` and the options into `/config/hermes` (`HERMES_HOME`), copies `agent/SOUL.md`, and hands over to the upstream entrypoint, which runs the gateway in the foreground.
 - Managed files (`config.yaml`, `SOUL.md` and the managed keys of `.env`) are rewritten on every start, so the release always wins. Memory, sessions and anything else the agent creates are kept.
 - The agent runs as the unprivileged `hermes` user. The Hermes dashboard is not started.
 - The single profile is the default Hermes profile (`HERMES_HOME` itself). There is no separate `household` profile yet; later changes can add one.
@@ -71,7 +73,7 @@ To go back, restore the add-on from the backup taken before the update, or rever
 
 ## Upgrade checklist (new Hermes version)
 
-1. Read the upstream Hermes release notes and check the config keys in `agent/config.template.yaml` still exist.
+1. Read the upstream Hermes release notes and check the config keys in `agent/hermes.template.yaml` still exist.
 2. Change the pinned tag in `hermes_household/Dockerfile`.
 3. Release as above.
 4. After the update, run the tool listing from [Tool boundaries](#tool-boundaries) and send a message from an allowed account.
