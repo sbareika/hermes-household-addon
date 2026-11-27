@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3
+
+- Scheduled messages are delivered as written, without the English "Cronjob Response" header and footer.
+
 ## 0.1.2
 
 - Rename the config template so the Supervisor no longer tries to read it as an add-on manifest (it logged an error on every store refresh).

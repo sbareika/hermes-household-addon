@@ -22,5 +22,9 @@ approvals:
 security:
   allow_lazy_installs: false
 
+# Deliver scheduled output as the agent wrote it (Russian), without the English cron header and footer.
+cron:
+  wrap_response: false
+
 # Strangers get no reply and no pairing code.
 unauthorized_dm_behavior: ignore
