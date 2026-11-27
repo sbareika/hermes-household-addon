@@ -87,5 +87,5 @@ To go back, restore the add-on from the backup taken before the update, or rever
 
 Recorded on the Dell Wyse 5070 (Celeron J4105, 8 GB):
 
-- Build time: _to fill in after the first install_
+- Build time: about 3 min 10 s for the first build (rebuilds with a warm cache take a few seconds)
 - Steady-state memory: _to fill in after one hour of running_
