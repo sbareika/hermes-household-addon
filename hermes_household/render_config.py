@@ -23,6 +23,7 @@ MANAGED_ENV_KEYS = (
     "TELEGRAM_ALLOWED_CHATS",
     "TELEGRAM_GROUP_ALLOWED_CHATS",
     "TELEGRAM_REQUIRE_MENTION",
+    "TELEGRAM_OBSERVE_UNMENTIONED_GROUP_MESSAGES",
     "TELEGRAM_HOME_CHANNEL",
     "LLM_API_KEY",
 )
@@ -74,6 +75,8 @@ def render_env(options: dict) -> dict:
         "TELEGRAM_ALLOWED_USERS": csv(options["telegram_allowed_users"]),
         "TELEGRAM_ALLOWED_CHATS": groups,
         "TELEGRAM_REQUIRE_MENTION": "true",
+        # Group messages that do not address the bot are dropped, never stored as context.
+        "TELEGRAM_OBSERVE_UNMENTIONED_GROUP_MESSAGES": "false",
         "LLM_API_KEY": options["llm_api_key"].strip(),
     }
     home = (options.get("telegram_home_channel") or "").strip()

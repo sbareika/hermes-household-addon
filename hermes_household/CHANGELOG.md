@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.4
+
+- Explicitly keep group messages that do not address the bot out of the agent context.
+
 ## 0.1.3
 
 - Scheduled messages are delivered as written, without the English "Cronjob Response" header and footer.

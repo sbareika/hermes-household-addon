@@ -40,6 +40,12 @@ No file other than the add-on manifest may be named `config.*`: the Supervisor r
 - The agent runs as the unprivileged `hermes` user. The Hermes dashboard is not started.
 - The single profile is the default Hermes profile (`HERMES_HOME` itself). There is no separate `household` profile yet; later changes can add one.
 
+## Telegram groups
+
+In BotFather, set **Group Privacy** to off for the bot (Bot Settings > Group Privacy), then remove the bot from the group and add it again. With privacy on, Telegram only delivers replies and `/commands` to the bot, not `@mentions`.
+
+With privacy off, Telegram sends every message of the groups the bot is in to the add-on. The add-on only answers allowlisted users in the groups listed in `telegram_group_chats`, and only when the bot is mentioned or replied to. All other group messages are dropped without being stored or sent to the model.
+
 ## Tool boundaries
 
 The Telegram and cron toolsets are set to `memory` only. Terminal, code execution, files, browser, web, image generation, TTS, skills management and the Home Assistant plugin are off, approvals for unattended runs are `deny`, and lazy installs are off.
