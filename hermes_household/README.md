@@ -67,6 +67,8 @@ The gateway runs in the foreground (`--no-supervise`), so if it crashes the cont
 
 Home Assistant lists a new release under **Settings > Updates** after it refreshes the store (or after **Check for updates**). Read the changelog in the update dialog, tick **Back up before updating**, and update.
 
+A running chat keeps the personality it started with. After an update that changes `agent/SOUL.md`, send `/new` to the bot to start a fresh session that uses the new text.
+
 To go back, restore the add-on from the backup taken before the update, or revert the release in this repository and publish a higher version.
 
 ## Release checklist
