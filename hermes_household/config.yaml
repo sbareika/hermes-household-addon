@@ -1,0 +1,43 @@
+name: Hermes Household Agent
+version: "0.1.0"
+slug: hermes_household
+description: Locked-down Hermes Agent for the family, reachable over Telegram
+url: https://github.com/sbareika/hermes-household-addon
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+timeout: 30
+# No published ports, no Ingress, no host network, no Home Assistant or Supervisor API.
+host_network: false
+homeassistant_api: false
+hassio_api: false
+ingress: false
+map:
+  - type: addon_config
+    read_only: false
+# The agent state is a live SQLite database, so back it up while the add-on is stopped.
+backup: cold
+backup_exclude:
+  - hermes/logs
+  - hermes/cache
+options:
+  telegram_bot_token: ""
+  telegram_allowed_users: []
+  telegram_group_chats: []
+  telegram_home_channel: ""
+  llm_base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
+  llm_api_key: ""
+  llm_model: "gemini-flash-latest"
+schema:
+  telegram_bot_token: password
+  telegram_allowed_users:
+    - int
+  telegram_group_chats:
+    - int
+  telegram_home_channel: str?
+  llm_base_url: url
+  llm_api_key: password
+  llm_model: str

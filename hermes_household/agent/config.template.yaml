@@ -1,0 +1,26 @@
+model:
+  provider: household-llm
+  default: @@LLM_MODEL@@
+
+providers:
+  household-llm:
+    base_url: @@LLM_BASE_URL@@
+    key_env: LLM_API_KEY
+
+# Only memory is enabled. Terminal, code execution, files, browser, web, image,
+# TTS, skills management and the Home Assistant plugin stay off.
+platform_toolsets:
+  telegram: [memory]
+  cron: [memory]
+
+# Unattended runs never approve a flagged action.
+approvals:
+  cron_mode: deny
+  unattended_mode: deny
+  single_query_mode: deny
+
+security:
+  allow_lazy_installs: false
+
+# Strangers get no reply and no pairing code.
+unauthorized_dm_behavior: ignore
