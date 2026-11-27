@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.6
+
+- Upgrade drill: pin upstream Hermes Agent v0.23.3 (previous release) to rehearse the update and rollback steps.
+
 ## 0.1.5
 
 - The agent now addresses family members informally («ты»).
