@@ -1,5 +1,5 @@
 name: Hermes Household Agent
-version: "0.1.7"
+version: "0.1.8"
 slug: hermes_household
 description: Locked-down Hermes Agent for the family, reachable over Telegram
 url: https://github.com/sbareika/hermes-household-addon

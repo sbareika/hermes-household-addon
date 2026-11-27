@@ -43,6 +43,16 @@ def own(path: Path, mode: int) -> None:
     os.chmod(path, mode)
 
 
+def fix_ownership(root: Path) -> None:
+    # A Home Assistant restore recreates files as root, and upstream only repairs a fixed list of
+    # folders. The whole folder belongs to the agent, so hand all of it back.
+    for current, dirs, files in os.walk(root):
+        for name in [current, *(os.path.join(current, n) for n in dirs + files)]:
+            st = os.lstat(name)
+            if (st.st_uid, st.st_gid) != (HERMES_UID, HERMES_GID):
+                os.lchown(name, HERMES_UID, HERMES_GID)
+
+
 def csv(value) -> str:
     # The HA form delivers these options as one comma-separated string.
     parts = value.split(",") if isinstance(value, str) else value or []
@@ -111,7 +121,7 @@ def main() -> None:
         fail("set these add-on options before starting: " + ", ".join(missing))
 
     HERMES_HOME.mkdir(parents=True, exist_ok=True)
-    os.chown(HERMES_HOME, HERMES_UID, HERMES_GID)
+    fix_ownership(HERMES_HOME)
 
     config = HERMES_HOME / "config.yaml"
     config.write_text(render_config(options), encoding="utf-8")

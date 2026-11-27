@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+
+- Fix: after restoring the add-on from a Home Assistant backup the agent crashed in a loop, because the restored files belonged to root. The add-on now fixes the ownership of its whole state folder at every start.
+
 ## 0.1.7
 
 - Back to upstream Hermes Agent v0.23.4. This supersedes 0.1.6, which was only an upgrade drill.
