@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5
+
+- The agent now addresses family members informally («ты»).
+
 ## 0.1.4
 
 - Explicitly keep group messages that do not address the bot out of the agent context.
