@@ -98,4 +98,5 @@ After a restore, Home Assistant offers the newer release again. Do not install i
 Recorded on the Dell Wyse 5070 (Celeron J4105, 8 GB):
 
 - Build time: about 3 min 10 s for the first build (rebuilds with a warm cache take a few seconds)
-- Steady-state memory: _to fill in after one hour of running_
+- Steady-state memory: the agent process holds about 278 MB (container 254 MiB, 3% of RAM), flat over 3.5 hours of idle running with a few chat turns and no restarts. Home Assistant system monitoring showed no memory pressure.
+- Nightly backups: the add-on is backed up cold, so it stops for the duration of Home Assistant's automatic backup (about 8 minutes at 05:32 here, mostly writing the image) and starts again by itself.
