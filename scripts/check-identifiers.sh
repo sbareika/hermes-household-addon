@@ -16,7 +16,13 @@ if git grep -nIE "$generic" -- . ':!scripts/check-identifiers.sh'; then
 fi
 
 if [ -f "$extra" ]; then
-    if git grep -nIiE -f "$extra" -- . ':!scripts/check-identifiers.sh'; then
+    # Blank lines would match everything and comments are not patterns, so drop both.
+    patterns="$(mktemp)"
+    trap 'rm -f "$patterns"' EXIT
+    grep -vE '^[[:space:]]*(#|$)' "$extra" > "$patterns" || true
+    if [ ! -s "$patterns" ]; then
+        echo "note: $extra has no patterns yet; only generic patterns were checked" >&2
+    elif git grep -nIiE -f "$patterns" -- . ':!scripts/check-identifiers.sh'; then
         found=1
     fi
 else
