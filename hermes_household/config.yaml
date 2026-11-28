@@ -1,5 +1,5 @@
 name: Hermes Household Agent
-version: "0.1.8"
+version: "0.1.9"
 slug: hermes_household
 description: Locked-down Hermes Agent for the family, reachable over Telegram
 url: https://github.com/sbareika/hermes-household-addon
@@ -16,7 +16,7 @@ homeassistant_api: false
 hassio_api: false
 ingress: false
 map:
-  - type: addon_config
+  - type: app_config
     read_only: false
 # The agent state is a live SQLite database, so back it up while the add-on is stopped.
 backup: cold

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+
+- Use the current `app_config` folder mapping instead of the legacy `addon_config` name, which made the Supervisor log a warning on every store refresh. The folder is mounted at the same place, so nothing changes for the agent.
+
 ## 0.1.8
 
 - Fix: after restoring the add-on from a Home Assistant backup the agent crashed in a loop, because the restored files belonged to root. The add-on now fixes the ownership of its whole state folder at every start.

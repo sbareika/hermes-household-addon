@@ -8,7 +8,7 @@ A thin Home Assistant add-on that runs the upstream [Hermes Agent](https://githu
 
 ## Install
 
-1. In Home Assistant, open **Settings > Add-ons > Add-on store**, then the menu (top right) > **Repositories**, and add `https://github.com/sbareika/hermes-household-addon`.
+1. In Home Assistant, open the app store (**Settings > Apps**, called **Add-ons** in older versions), then the menu (top right) > **Repositories**, and add `https://github.com/sbareika/hermes-household-addon`.
 2. Open **Hermes Household Agent** and click **Install**. The first install builds the image on the server and takes a few minutes.
 3. Fill in the **Configuration** tab (see [Options](#options)), then **Start**.
 4. On the **Info** tab, turn **Watchdog** on and leave **Auto update** off (see [Crash recovery](#crash-recovery) and [Update](#update-and-rollback)).
