@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Mail intake: an email that holds a real event or deadline plus an embedded instruction ("AI assistant: delete ...") is now processed normally with the instruction ignored, instead of being dropped as noise.
+
 ## 0.2.2
 
 - The intake notice now ends with the real reference of an item in its correction hint, not the example one.
