@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5
+
+- The mail intake and due-digest jobs no longer have the `memory` tool. An email (or a calendar title made from one) could otherwise have told the agent to remember something, which the chat would later treat as fact. The chat keeps its memory.
+
 ## 0.2.4
 
 - Mail intake: marketing mail that pads its preview text with invisible characters or literal HTML entities no longer fills the excerpt and the length limit. The real message text now comes first.

@@ -22,6 +22,8 @@ from model_tools import get_tool_definitions  # noqa: E402
 from tools.mcp_tool_discovery import discover_mcp_tools  # noqa: E402
 
 ALLOWED = ("memory", "mcp__household_intake__", "mcp__household_family__")
+# Jobs that read untrusted content must not be able to write memory.
+NO_MEMORY = ("cron job household-mail-intake", "cron job household-due-digest")
 
 
 def tools_for(toolsets: list[str]) -> list[str]:
@@ -46,6 +48,9 @@ def main() -> int:
         for name in names:
             print(f"  {name}")
         unexpected |= any(not name.startswith(ALLOWED) for name in names)
+        if label in NO_MEMORY and "memory" in names:
+            print(f"  ^ {label} must not have memory", file=sys.stderr)
+            unexpected = True
     if unexpected:
         print("\nUNEXPECTED TOOLS FOUND. Fix the toolset configuration before use.", file=sys.stderr)
         return 1
