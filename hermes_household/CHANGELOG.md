@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fix: `/opt/household` in the image was not accessible to the agent user, so the household servers did not start and the scheduled jobs were not created.
+
 ## 0.2.0
 
 - Add the household mail servers (`household-intake`, `household-family`): the only tool path to the bot's Gmail mailbox and the Family calendar, with an allow-list of Google API requests (no sending mail, calendar writes only to the configured Family calendar).
