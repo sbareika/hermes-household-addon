@@ -91,7 +91,9 @@ After a restore, Home Assistant offers the newer release again. Do not install i
 
 ## Development loop (optional)
 
-`scripts/dev-sync.sh <ssh-host>` copies the add-on to `/addons/hermes_household_dev/` on the server as a separate local add-on with its own slug, so the production add-on is untouched. It needs the Terminal & SSH add-on with a key.
+`scripts/dev-sync.sh <ssh-host>` copies the add-on to `/addons/hermes_household_dev/` on the server (the local apps folder, root-owned, so the remote side runs `sudo rsync`). The Supervisor lists it as a separate local app, `local_hermes_household_dev`, after **Check for updates** (or `ha store reload`), and the production add-on is untouched. It needs the Terminal & SSH add-on with a key and passwordless `sudo`.
+
+Install the dev copy with its own options, and give it a different Telegram bot token than production: two add-ons polling the same bot make each other fail. Remove the folder when you are done.
 
 ## Measurements
 

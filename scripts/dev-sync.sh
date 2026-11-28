@@ -10,11 +10,13 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
 cp -R "$root/hermes_household/." "$stage/"
+chmod 755 "$stage"
 sed -i.bak \
     -e 's/^slug: .*/slug: hermes_household_dev/' \
     -e 's/^name: .*/name: Hermes Household Agent (dev)/' \
     "$stage/config.yaml"
 rm "$stage/config.yaml.bak"
 
-rsync -az --delete "$stage/" "$host:/addons/hermes_household_dev/"
+# /addons (the local apps folder) is owned by root, so the remote side runs with sudo.
+rsync -az --delete --rsync-path="sudo rsync" "$stage/" "$host:/addons/hermes_household_dev/"
 echo "Synced. In HA: Add-on store > menu > Check for updates, then install or rebuild the dev add-on."
