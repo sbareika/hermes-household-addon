@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+
+- The intake notice now ends with the real reference of an item in its correction hint, not the example one.
+- A failed household tool call is logged with its error message.
+
 ## 0.2.1
 
 - Fix: `/opt/household` in the image was not accessible to the agent user, so the household servers did not start and the scheduled jobs were not created.

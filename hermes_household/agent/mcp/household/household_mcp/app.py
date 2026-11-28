@@ -57,8 +57,8 @@ def logged(ctx: Context, name: str):
             summary = ", ".join(f"{k}={str(v)[:60]}" for k, v in kwargs.items())
             try:
                 result = fn(*args, **kwargs)
-            except Exception:
-                ctx.store.log_call(name, summary, False)
+            except Exception as exc:
+                ctx.store.log_call(name, f"{summary} | ERROR {exc}", False)
                 raise
             ctx.store.log_call(name, summary, True)
             return result

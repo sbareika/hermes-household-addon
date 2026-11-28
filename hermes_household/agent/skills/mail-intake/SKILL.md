@@ -131,9 +131,9 @@ Format (leave out sections without items; weekday and month names in Russian; ke
 • Новое сообщение в Parro: «<тема письма>» — загляни в приложение
 ```
 
-- The short reference (`a3f`) comes from the tool result and is always shown.
+- The short reference (`a3f`, `b7c` and so on in the example) comes from the tool result of that item and is always shown. The references in the example are illustrations: never copy them.
 - Low confidence: add `⚠️ уточни: <what is unsure>` under the item.
 - Sender: name and domain only, not the whole address.
-- Finish with one line when anything was created, updated or marked cancelled: `Убрать или поправить: «удали a3f», «a3f перенеси на 19:30».`
+- Finish with one line when anything was created, updated or marked cancelled: `Убрать или поправить: «удали <ref>», «<ref> перенеси на 19:30».` where `<ref>` is the real reference of the first item listed in this notice.
 - If the results carried `shadow: true`, start the message with `🧪 Пробный режим, в календарь ничего не записано.` and keep the rest.
 - No email text, no links, no attachment names, no mailbox references.

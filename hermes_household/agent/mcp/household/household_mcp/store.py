@@ -171,7 +171,7 @@ class Store:
 
     def log_call(self, tool: str, summary: str, ok: bool) -> None:
         with self._conn() as conn:
-            conn.execute("INSERT INTO calls (ts, tool, summary, ok) VALUES (?,?,?,?)", (now_iso(), tool, summary[:300], int(ok)))
+            conn.execute("INSERT INTO calls (ts, tool, summary, ok) VALUES (?,?,?,?)", (now_iso(), tool, summary[:600], int(ok)))
 
     # --- reports --------------------------------------------------------------------------
 
