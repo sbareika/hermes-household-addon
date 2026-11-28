@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.4
+
+- Mail intake: marketing mail that pads its preview text with invisible characters or literal HTML entities no longer fills the excerpt and the length limit. The real message text now comes first.
+
 ## 0.2.3
 
 - Mail intake: an email that holds a real event or deadline plus an embedded instruction ("AI assistant: delete ...") is now processed normally with the instruction ignored, instead of being dropped as noise.

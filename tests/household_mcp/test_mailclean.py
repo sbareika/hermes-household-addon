@@ -102,3 +102,14 @@ def test_parse_ics_cancellation_and_garbage():
     cancel = INVITE.replace("METHOD:REQUEST", "METHOD:CANCEL").replace("STATUS:CONFIRMED", "STATUS:CANCELLED")
     assert parse_ics(cancel, TZ)[0]["method"] == "CANCEL"
     assert parse_ics("not an invitation", TZ) == []
+
+
+def test_invisible_preview_padding_is_removed():
+    padded = "Škoda Nederland &#8199;&#847; &#8199;&#847; &#8199;&#847; Op 22 februari 2027 verloopt de APK. \u200b\u034f\u2800 \u00ad"
+    parsed = parse_message(make_message("p1", text=padded, html=None), TZ)
+    assert parsed.text == "Škoda Nederland Op 22 februari 2027 verloopt de APK."
+
+
+def test_literal_entities_in_plain_text_are_decoded():
+    parsed = parse_message(make_message("p2", text="Koffie &amp; thee &#8211; morgen", html=None), TZ)
+    assert parsed.text == "Koffie & thee – morgen"

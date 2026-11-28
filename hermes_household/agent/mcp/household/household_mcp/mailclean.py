@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html as htmllib
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -52,8 +53,22 @@ def html_to_text(html: str) -> str:
     return normalize_text("".join(parser.parts))
 
 
+# Marketing mail pads its preview text with invisible characters (zero-width spaces, combining
+# grapheme joiners, braille blanks, soft hyphens). They would fill the excerpt and the length limit.
+_PADDING = re.compile("[\u200b-\u200d\u2060\u2063\ufeff\u00ad\u034f\u2800]")
+_ENTITY = re.compile(r"&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);")
+
+
+def clean_plain(text: str) -> str:
+    """Plain-text parts sometimes carry literal HTML entities (`&#8199;&#847;` padding, `&amp;`)."""
+    if _ENTITY.search(text):
+        text = htmllib.unescape(text)
+    return normalize_text(text)
+
+
 def normalize_text(text: str) -> str:
-    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ").replace("\u200b", "")
+    text = _PADDING.sub("", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n").replace("\xa0", " ").replace("\u2007", " ")
     lines = [re.sub(r"[ \t]+", " ", line).strip() for line in text.split("\n")]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
@@ -190,7 +205,7 @@ def parse_message(msg: dict, tz: ZoneInfo) -> ParsedMessage:
     html: list[str] = []
     attachments: list[Attachment] = []
     _walk(payload, plain, html, attachments)
-    plain_text = normalize_text("\n".join(plain))
+    plain_text = clean_plain("\n".join(plain))
     text = plain_text if plain_text else html_to_text("\n".join(html))
     text, truncated = truncate(strip_quoted(text))
     return ParsedMessage(
