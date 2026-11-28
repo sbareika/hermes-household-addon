@@ -10,8 +10,12 @@ found=0
 
 # Email addresses, Telegram-style bot tokens, long numeric IDs, key-looking strings.
 generic='[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|[0-9]{8,}:[A-Za-z0-9_-]{30,}|(^|[^0-9.])-?[0-9]{9,}([^0-9]|$)|AIza[0-9A-Za-z_-]{30,}|sk-[A-Za-z0-9]{20,}'
+# Addresses on reserved example, .test and .invalid domains are placeholders in docs and test fixtures.
+placeholders='@([A-Za-z0-9-]+\.)*(example(\.(com|org|net))?|test|invalid)([^A-Za-z0-9.-]|$)'
 
-if git grep -nIE "$generic" -- . ':!scripts/check-identifiers.sh'; then
+hits="$(git grep -nIE "$generic" -- . ':!scripts/check-identifiers.sh' | grep -vE "$placeholders" || true)"
+if [ -n "$hits" ]; then
+    echo "$hits"
     found=1
 fi
 

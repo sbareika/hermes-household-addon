@@ -7,11 +7,39 @@ providers:
     base_url: @@LLM_BASE_URL@@
     key_env: LLM_API_KEY
 
-# Only memory is enabled. Terminal, code execution, files, browser, web, image,
-# TTS, skills management and the Home Assistant plugin stay off.
+# Only memory and the household family tools are enabled in chat. Terminal, code execution, files,
+# browser, web, image, TTS, skills management and the Home Assistant plugin stay off. Scheduled jobs
+# name the household server they need in their own enabled_toolsets (agent/cron/).
 platform_toolsets:
-  telegram: [memory]
-  cron: [memory]
+  telegram: [memory, mcp-household_family]
+  cron: [memory, no_mcp]
+
+# The household servers are the only path to the bot's mail and the Family calendar. They run as
+# local subprocesses with explicit tool lists and hold the Google credentials themselves.
+mcp_servers:
+  household_intake:
+    command: /opt/household/agent/mcp/household/bin/household-intake
+    env:
+      HOUSEHOLD_DIR: /config/household
+      HOUSEHOLD_CALENDAR_ID: @@FAMILY_CALENDAR_ID@@
+      HOUSEHOLD_SHADOW_MODE: @@SHADOW_MODE@@
+      HOUSEHOLD_RETENTION_DAYS: @@RETENTION_DAYS@@
+    tools:
+      include: [mail_fetch_batch, mail_get_content, mail_mark, items_find, item_upsert, mail_retention_run]
+      resources: false
+      prompts: false
+    timeout: 120
+  household_family:
+    command: /opt/household/agent/mcp/household/bin/household-family
+    env:
+      HOUSEHOLD_DIR: /config/household
+      HOUSEHOLD_CALENDAR_ID: @@FAMILY_CALENDAR_ID@@
+      HOUSEHOLD_SHADOW_MODE: @@SHADOW_MODE@@
+    tools:
+      include: [items_find, item_update_by_family, item_remove_by_family, digest_due]
+      resources: false
+      prompts: false
+    timeout: 120
 
 # Unattended runs never approve a flagged action.
 approvals:
@@ -21,6 +49,19 @@ approvals:
 
 security:
   allow_lazy_installs: false
+
+# Household time zone: job schedules and the run time shown to scheduled runs.
+timezone: "Europe/Amsterdam"
+
+# The skills of this add-on are read straight from the image.
+skills:
+  external_dirs: ["/opt/household/agent/skills"]
+
+# The household tools are few and always needed, so show them to the model directly instead of
+# behind the tool_search / tool_call bridge.
+tools:
+  tool_search:
+    enabled: "off"
 
 # Deliver scheduled output as the agent wrote it (Russian), without the English cron header and footer.
 cron:

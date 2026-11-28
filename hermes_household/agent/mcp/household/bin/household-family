@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stdio MCP server for family chat and the daily digest.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec /opt/hermes/.venv/bin/python -m household_mcp.family_server

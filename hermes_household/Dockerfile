@@ -2,6 +2,7 @@ FROM nousresearch/hermes-agent:v0.23.4
 
 COPY --chmod=0755 run.sh /usr/local/bin/addon-run.sh
 COPY --chmod=0644 render_config.py /opt/household/render_config.py
+COPY --chmod=0644 sync_jobs.py /opt/household/sync_jobs.py
 COPY --chmod=0755 agent/ /opt/household/agent/
 
 # Agent state lives in the add-on's config folder, which Home Assistant backs up.

@@ -1,0 +1,5 @@
+# Both are already installed in the pinned upstream Hermes image (/opt/hermes/.venv), which runs the
+# servers. They are pinned here to the versions of that image, for local development and tests.
+# When the image is upgraded, update these versions to match.
+mcp==2.3.0
+ruamel.yaml==0.18.16

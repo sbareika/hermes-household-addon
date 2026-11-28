@@ -14,6 +14,8 @@ from pathlib import Path
 OPTIONS = Path(os.environ.get("ADDON_OPTIONS", "/data/options.json"))
 AGENT_DIR = Path(os.environ.get("ADDON_AGENT_DIR", "/opt/household/agent"))
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", "/config/hermes"))
+HOUSEHOLD_DIR = Path(os.environ.get("HOUSEHOLD_DIR", "/config/household"))
+TIMEZONE = "Europe/Amsterdam"
 HERMES_UID = int(os.environ.get("HERMES_UID", "10000"))
 HERMES_GID = int(os.environ.get("HERMES_GID", "10000"))
 
@@ -72,6 +74,9 @@ def render_config(options: dict) -> str:
     values = {
         "@@LLM_MODEL@@": json.dumps(options["llm_model"].strip()),
         "@@LLM_BASE_URL@@": json.dumps(options["llm_base_url"].strip()),
+        "@@FAMILY_CALENDAR_ID@@": json.dumps(str(options.get("family_calendar_id") or "").strip()),
+        "@@SHADOW_MODE@@": json.dumps("true" if options.get("shadow_mode", True) else "false"),
+        "@@RETENTION_DAYS@@": json.dumps(str(int(options.get("mail_retention_days") or 60))),
     }
     for placeholder, value in values.items():
         text = text.replace(placeholder, value)
@@ -93,6 +98,37 @@ def render_env(options: dict) -> dict:
     if home:
         env["TELEGRAM_HOME_CHANNEL"] = home
     return env
+
+
+def telegram_target(chat_id: str) -> str:
+    return f"telegram:{chat_id}"
+
+
+def render_household_settings(options: dict) -> dict:
+    """Non-secret settings for the household servers and scheduled scripts, plus where jobs deliver."""
+    maintainer = str(options.get("maintainer_chat_id") or "").strip() or csv(options["telegram_allowed_users"]).split(",")[0]
+    family = str(options.get("telegram_home_channel") or "").strip() or maintainer
+    shadow = bool(options.get("shadow_mode", True))
+    return {
+        "calendar_id": str(options.get("family_calendar_id") or "").strip(),
+        "shadow_mode": shadow,
+        "retention_days": int(options.get("mail_retention_days") or 60),
+        "timezone": TIMEZONE,
+        # Trial runs report to the maintainer only; the family hears about items once writes are on.
+        "notice_target": telegram_target(maintainer if shadow else family),
+        "maintainer_target": telegram_target(maintainer),
+    }
+
+
+def install_agent_files() -> None:
+    """Scripts must sit in HERMES_HOME/scripts for Hermes to run them; they are managed files."""
+    scripts = HERMES_HOME / "scripts"
+    scripts.mkdir(parents=True, exist_ok=True)
+    for source in sorted((AGENT_DIR / "scripts").glob("*.py")):
+        target = scripts / source.name
+        shutil.copyfile(source, target)
+        own(target, 0o644)
+    own(scripts, 0o755)
 
 
 def write_env(path: Path, managed: dict) -> None:
@@ -122,6 +158,11 @@ def main() -> None:
 
     HERMES_HOME.mkdir(parents=True, exist_ok=True)
     fix_ownership(HERMES_HOME)
+    # Holds the Google token, mail rules and the household database: readable by the agent user only.
+    HOUSEHOLD_DIR.mkdir(parents=True, exist_ok=True)
+    fix_ownership(HOUSEHOLD_DIR)
+    os.chown(HOUSEHOLD_DIR, HERMES_UID, HERMES_GID)
+    os.chmod(HOUSEHOLD_DIR, 0o700)
 
     config = HERMES_HOME / "config.yaml"
     config.write_text(render_config(options), encoding="utf-8")
@@ -129,6 +170,11 @@ def main() -> None:
 
     shutil.copyfile(AGENT_DIR / "SOUL.md", HERMES_HOME / "SOUL.md")
     own(HERMES_HOME / "SOUL.md", 0o644)
+
+    settings = HOUSEHOLD_DIR / "settings.json"
+    settings.write_text(json.dumps(render_household_settings(options), indent=2) + "\n", encoding="utf-8")
+    own(settings, 0o600)
+    install_agent_files()
 
     write_env(HERMES_HOME / ".env", render_env(options))
     print(f"[household] rendered configuration into {HERMES_HOME}")

@@ -1,5 +1,5 @@
 name: Hermes Household Agent
-version: "0.1.9"
+version: "0.2.0"
 slug: hermes_household
 description: Locked-down Hermes Agent for the family, reachable over Telegram
 url: https://github.com/sbareika/hermes-household-addon
@@ -31,6 +31,10 @@ options:
   llm_base_url: "https://generativelanguage.googleapis.com/v1beta/openai/"
   llm_api_key: ""
   llm_model: "gemini-flash-latest"
+  family_calendar_id: ""
+  maintainer_chat_id: ""
+  shadow_mode: true
+  mail_retention_days: 60
 schema:
   telegram_bot_token: password
   telegram_allowed_users: match(^\s*\d+(\s*,\s*\d+)*\s*$)
@@ -39,3 +43,7 @@ schema:
   llm_base_url: url
   llm_api_key: password
   llm_model: str
+  family_calendar_id: str?
+  maintainer_chat_id: str?
+  shadow_mode: bool
+  mail_retention_days: int(7,365)

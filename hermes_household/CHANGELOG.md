@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+- Add the household mail servers (`household-intake`, `household-family`): the only tool path to the bot's Gmail mailbox and the Family calendar, with an allow-list of Google API requests (no sending mail, calendar writes only to the configured Family calendar).
+- New options: `family_calendar_id`, `shadow_mode` (on by default: nothing is written to the calendar) and `mail_retention_days`.
+- The Telegram chat gets the four `household-family` tools. Scheduled jobs get no MCP server unless they name one.
+- Household tools are shown to the model directly, not through the `tool_search` bridge.
+- Scheduled jobs (`agent/cron/jobs.json`, synced at every start): mail intake every 15 minutes with a script gate that wakes the agent only when there is mail, a daily due-digest, a weekly maintainer digest of skipped mail, and daily retention. Trial runs (`shadow_mode`) report to the maintainer only.
+- New `mail-intake` skill (triage, extraction in Dutch and English, matching against the calendar, Russian notice).
+- New option `maintainer_chat_id`. Household time zone is Europe/Amsterdam.
+- The chat can correct and remove calendar entries by reference («удали a3f»).
+- New `agent/check/effective_tools.py` lists the tools of the chat and of every scheduled job.
+
 ## 0.1.9
 
 - Use the current `app_config` folder mapping instead of the legacy `addon_config` name, which made the Supervisor log a warning on every store refresh. The folder is mounted at the same place, so nothing changes for the agent.

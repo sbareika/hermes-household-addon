@@ -3,7 +3,7 @@
 A thin Home Assistant add-on that runs the upstream [Hermes Agent](https://github.com/NousResearch/hermes-agent) as a locked-down family assistant over Telegram. Nothing from upstream is forked: the `Dockerfile` starts from a pinned upstream image and only adds a start script and generic agent configuration.
 
 - The agent only connects outward (Telegram long polling and the LLM endpoint). The add-on publishes no ports and has no Home Assistant or Supervisor API access.
-- The agent has memory tools only. See [Tool boundaries](#tool-boundaries).
+- The agent has memory tools and a few household tools only. See [Tool boundaries](#tool-boundaries).
 - This repository is public. It holds no household data: secrets and personal settings live in the add-on options.
 
 ## Install
@@ -20,10 +20,14 @@ A thin Home Assistant add-on that runs the upstream [Hermes Agent](https://githu
 | `telegram_bot_token` | Bot token from BotFather. Secret. |
 | `telegram_allowed_users` | Comma-separated numeric Telegram user IDs of the family members, for example `111,222`. Required. Everyone else is ignored. |
 | `telegram_group_chats` | Comma-separated chat IDs of family groups (group IDs are negative) where the bot may answer (mentions and replies only). Empty means every group is ignored. |
-| `telegram_home_channel` | Chat ID for proactive messages (scheduled jobs). |
+| `telegram_home_channel` | Chat ID where the family receives notices from scheduled jobs. Default: the maintainer. |
 | `llm_base_url` | OpenAI-compatible endpoint. Default: the Gemini API. |
 | `llm_api_key` | API key for that endpoint. Secret. |
 | `llm_model` | Model name, for example `gemini-flash-latest` or an Azure OpenAI deployment name. |
+| `family_calendar_id` | ID of the Family Google calendar the mail intake writes to (calendar settings > Integrate calendar). Only needed for [household mail](#household-mail). |
+| `maintainer_chat_id` | Telegram chat ID that receives trial-run notices, the weekly mail digest and job failure alerts. Default: the first allowed user. |
+| `shadow_mode` | `true` (default): mail is processed and reported, but nothing is written to the calendar. Turn it off to write entries. |
+| `mail_retention_days` | Days before processed mail in the bot mailbox is moved to the bin (default 60). |
 
 To switch to the Azure OpenAI fallback, change `llm_base_url`, `llm_api_key` and `llm_model` and restart.
 
@@ -48,16 +52,39 @@ With privacy off, Telegram sends every message of the groups the bot is in to th
 
 ## Tool boundaries
 
-The Telegram and cron toolsets are set to `memory` only. Terminal, code execution, files, browser, web, image generation, TTS, skills management and the Home Assistant plugin are off, approvals for unattended runs are `deny`, and lazy installs are off.
+The Telegram chat has the `memory` tools and the four tools of the `household-family` server. Scheduled jobs start with `memory` only, and each job names the one household server it needs in its own `enabled_toolsets`. Terminal, code execution, files, browser, web, image generation, TTS, skills management and the Home Assistant plugin are off, approvals for unattended runs are `deny`, and lazy installs are off.
 
 To check the effective tools of the running add-on, open a shell in the container (for example `docker exec -it addon_<repo-hash>_hermes_household sh` over SSH on the host) and run:
 
 ```sh
-/command/s6-setuidgid hermes /opt/hermes/bin/hermes tools list --platform telegram
-/command/s6-setuidgid hermes /opt/hermes/bin/hermes tools list --platform cron
+/command/s6-setuidgid hermes /opt/hermes/.venv/bin/python /opt/household/agent/check/effective_tools.py
 ```
 
-Only `memory` may be listed as enabled. If anything else appears, stop and fix it before applying any later change.
+It lists the tools of the chat and of every scheduled job, and exits with an error if anything other than memory and household tools is available. If it does, stop and fix it before applying any later change. `hermes tools list --platform telegram` shows the same toolsets without resolving the household tools.
+
+## Household mail
+
+Two small MCP servers, `household-intake` and `household-family` (`agent/mcp/household/`), are the only path to the bot's Gmail mailbox and the Family calendar. They run as subprocesses of Hermes, keep the Google credentials themselves (`/config/household/google-token.json`, readable only by the agent user) and never show them to the model. The Google API requests they can make are limited by an allow-list in code: there is no way to send mail, and calendar writes go only to the configured Family calendar.
+
+- `household-intake` is used by scheduled intake jobs, which read untrusted mail. It has no tool that deletes calendar entries.
+- `household-family` is used by the family chat and the daily digest.
+
+### Scheduled jobs
+
+`agent/cron/jobs.json` defines the jobs. At every start `sync_jobs.py` creates or updates them by name (all start with `household-`) and removes retired ones. It never touches their runtime state, so a job you pause stays paused. Where a job delivers is resolved from the options (see `maintainer_chat_id` and `telegram_home_channel`): while `shadow_mode` is on, notices go to the maintainer only.
+
+| Job | When | What it does |
+| --- | --- | --- |
+| `household-mail-intake` | every 15 minutes | A script fetches the next batch of mail (dedup, rules, signals). If there is none, nothing else runs and no model is called. Otherwise the agent applies the `mail-intake` skill and sends one Russian notice, or `[SILENT]`. |
+| `household-due-digest` | daily 08:00 | The agent lists deadlines due in 7 days or tomorrow and reminders starting today, or stays silent. |
+| `household-skipped-digest` | Sunday 18:00 | A script (no model) sends the maintainer the uncertain skips, new-sender rule skips and failed messages of the week. |
+| `household-mail-retention` | daily 03:30 | A script (no model) moves processed mail older than `mail_retention_days` to the bin. |
+
+The intake script replaces any email text that Hermes' prompt scanner would reject (for example "ignore previous instructions"), because Hermes pauses a job whose prompt trips the scanner, and one hostile email would otherwise stop intake. The agent can still read the message with `mail_get_content`.
+
+To see what the signals and the disabled signal rules would have skipped, run inside the container: `/command/s6-setuidgid hermes sh -c 'cd /opt/household/agent/mcp/household && python3 -m household_mcp.cli signals'`.
+
+Personal settings live outside the repository: the calendar ID is an add-on option, and the mail rules are `household/rules.yaml` in the config folder (start from [rules.example.yaml](agent/mcp/household/rules.example.yaml)). The one-time Google authorization runs on a laptop: `python3 -m household_mcp.bootstrap --client-secret client_secret.json` from `agent/mcp/household/`, then upload the token file as `household/google-token.json`.
 
 ## Crash recovery
 

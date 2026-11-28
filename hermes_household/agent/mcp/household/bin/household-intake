@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stdio MCP server for scheduled mail intake runs.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec /opt/hermes/.venv/bin/python -m household_mcp.intake_server
