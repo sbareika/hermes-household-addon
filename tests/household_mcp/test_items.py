@@ -127,8 +127,7 @@ def test_fingerprint_ignores_case_accents_and_punctuation():
 
 
 def test_provenance_survives_a_calendar_round_trip(google, calendar, store):
-    store.register("g1", "<m1@x>", "info@school.example", "Ouderavond", "2026-01-20T08:00:00+01:00", ["mama"],
-                   {"gmail_category": "primary", "bulk": False, "has_temporal": True})
+    store.register("g1", "<m1@x>", "info@school.example", "Ouderavond", "2026-01-20T08:00:00+01:00", ["mama"])
     result = calendar.upsert(
         {"kind": "reminder", "title": "Verzekering opzeggen", "summary_ru": "Расторгнуть страховку",
          "due": "2027-03-01", "amount": "€45", "invitation_uid": "uid-1", "source": {"id": "g1"}},

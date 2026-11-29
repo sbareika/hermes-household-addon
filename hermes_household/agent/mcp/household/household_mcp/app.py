@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import functools
 from dataclasses import dataclass, field
 
 from .calendar_sync import FamilyCalendar
@@ -46,23 +45,3 @@ class Context:
             api = CalendarApi(self.transport(), self.settings.calendar_id)
             self._calendar = FamilyCalendar(api, self.store, self.settings)
         return self._calendar
-
-
-def logged(ctx: Context, name: str):
-    """Records every tool call in the local call log, with the arguments but never the results."""
-
-    def decorate(fn):
-        @functools.wraps(fn)
-        def wrapper(*args, **kwargs):
-            summary = ", ".join(f"{k}={str(v)[:60]}" for k, v in kwargs.items())
-            try:
-                result = fn(*args, **kwargs)
-            except Exception as exc:
-                ctx.store.log_call(name, f"{summary} | ERROR {exc}", False)
-                raise
-            ctx.store.log_call(name, summary, True)
-            return result
-
-        return wrapper
-
-    return decorate

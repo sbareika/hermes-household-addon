@@ -26,21 +26,3 @@ def test_family_server_has_exactly_the_design_tools(settings, store):
 def test_intake_server_cannot_remove_entries(settings, store):
     names = tool_names(intake_server.build(Context(settings, store)))
     assert not any("remove" in n or "delete" in n for n in names)
-
-
-def test_failed_tool_call_is_logged_with_its_error(settings, store):
-    from household_mcp.app import logged
-
-    ctx = Context(settings, store)
-
-    @logged(ctx, "item_upsert")
-    def failing(item):
-        raise ValueError("start is required")
-
-    with pytest.raises(ValueError):
-        failing(item={"kind": "event"})
-    import sqlite3
-
-    [(tool, ok, summary)] = sqlite3.connect(store.path).execute("SELECT tool, ok, summary FROM calls").fetchall()
-    assert (tool, ok) == ("item_upsert", 0)
-    assert "ERROR start is required" in summary

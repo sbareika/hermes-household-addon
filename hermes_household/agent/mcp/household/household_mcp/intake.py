@@ -12,7 +12,6 @@ from .mailclean import (
 )
 from .rules import load_rules
 from .settings import MAX_ATTEMPTS, Settings
-from .signals import compute_signals
 from .store import Store
 
 PROCESSED = "household/processed"
@@ -39,15 +38,32 @@ class Intake:
 
     # --- fetching ---------------------------------------------------------------------------
 
+    def prefilter(self, limit: int | None = None) -> list[str]:
+        """Handles everything that needs no model. Returns the IDs left for the agent, oldest first."""
+        return [m.gmail_id for m, _, _ in self._prefilter(self._limit(limit), self._counts())]
+
     def fetch_batch(self, limit: int | None = None) -> dict:
-        limit = max(1, min(limit or self.settings.batch_limit, self.settings.batch_limit))
+        counts = self._counts()
+        batch = []
+        for message, inbox, rule_action in self._prefilter(self._limit(limit), counts):
+            attempts = self.store.bump_attempts(message.gmail_id)
+            batch.append(self._summary(message, inbox, rule_action, attempts))
+        return {"messages": batch, **counts}
+
+    def _limit(self, limit: int | None) -> int:
+        return max(1, min(limit or self.settings.batch_limit, self.settings.batch_limit))
+
+    @staticmethod
+    def _counts() -> dict:
+        return {"skipped_by_rule": 0, "duplicates": 0, "failed": 0, "remaining": 0}
+
+    def _prefilter(self, limit: int, counts: dict) -> list[tuple[ParsedMessage, str, str | None]]:
         rules = load_rules(self.settings.rules_file)
         ids = self.gmail.list_ids(["INBOX"], limit=100)
         ids.reverse()  # the API lists newest first; take the oldest first
-        batch: list[dict] = []
-        counts = {"skipped_by_rule": 0, "duplicates": 0, "failed": 0, "remaining": 0}
+        pending: list[tuple[ParsedMessage, str, str | None]] = []
         for gmail_id in ids:
-            if len(batch) >= limit:
+            if len(pending) >= limit:
                 counts["remaining"] += 1
                 continue
             record = self.store.message(gmail_id)
@@ -56,31 +72,29 @@ class Intake:
                 continue
             message = parse_message(self.gmail.get(gmail_id), self.settings.tz)
             inbox = rules.inbox_name(forwarding_inbox(message.headers))
-            signals = compute_signals(message.label_ids, message.headers, message.subject, message.text)
             if record is None:
-                if self._register(message, inbox, signals, counts):
+                if self._register(message, inbox, counts):
                     continue
-            decision = rules.decide(message.sender_address, message.subject, signals)
-            self.store.set_rule(gmail_id, decision.rule.id if decision.rule else None, decision.would_skip)
-            if decision.rule and decision.rule.action == "skip":
-                self._finish(gmail_id, "skipped_rule", f"rule {decision.rule.id}", "high")
+            rule = rules.decide(message.sender_address, message.subject)
+            self.store.set_rule(gmail_id, rule.id if rule else None)
+            if rule and rule.action == "skip":
+                self._finish(gmail_id, "skipped_rule", f"rule {rule.id}", "high")
                 counts["skipped_by_rule"] += 1
                 continue
-            attempts = self.store.bump_attempts(gmail_id)
-            if attempts > MAX_ATTEMPTS:
+            if record and record["attempts"] >= MAX_ATTEMPTS:
                 self._finish(gmail_id, "failed", f"not completed in {MAX_ATTEMPTS} runs", "high")
                 counts["failed"] += 1
                 continue
-            batch.append(self._summary(message, inbox, signals, decision.rule.action if decision.rule else None, attempts))
-        return {"messages": batch, **counts}
+            pending.append((message, inbox, rule.action if rule else None))
+        return pending
 
-    def _register(self, message: ParsedMessage, inbox: str, signals: dict, counts: dict) -> bool:
+    def _register(self, message: ParsedMessage, inbox: str, counts: dict) -> bool:
         """Records a new message. Returns True when it is a copy of one already known."""
         sent = message.sent.isoformat() if message.sent else ""
         original = self.store.original_of(message.message_id, message.gmail_id)
         self.store.register(
             message.gmail_id, message.message_id, message.sender_address, message.subject, sent,
-            [inbox] if inbox else [], signals,
+            [inbox] if inbox else [],
         )
         if original is None:
             return False
@@ -90,7 +104,7 @@ class Intake:
         return True
 
     @staticmethod
-    def _summary(message: ParsedMessage, inbox: str, signals: dict, rule_action: str | None, attempt: int) -> dict:
+    def _summary(message: ParsedMessage, inbox: str, rule_action: str | None, attempt: int) -> dict:
         sender = f"{message.sender_name} <{message.sender_address}>" if message.sender_name else message.sender_address
         return {
             "id": message.gmail_id,
@@ -99,7 +113,6 @@ class Intake:
             "date": message.sent.isoformat() if message.sent else None,
             "weekday": message.sent.strftime("%A") if message.sent else None,
             "forwarded_from": inbox,
-            "signals": signals,
             "excerpt": " ".join(message.text.split())[:EXCERPT],
             "attachments": [a.summary for a in message.attachments],
             "has_invitation": bool(message.invitations),

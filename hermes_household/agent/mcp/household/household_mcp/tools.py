@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from mcp.server.mcpserver import MCPServer
 
-from .app import Context, logged
+from .app import Context
 
 
 def register_items_find(server: MCPServer, ctx: Context) -> None:
     @server.tool()
-    @logged(ctx, "items_find")
     def items_find(date_from: str, date_to: str, kind: str | None = None) -> list[dict]:
         """List Family calendar entries whose calendar date is within the range (YYYY-MM-DD, inclusive).
 

@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import fnmatch
 import re
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 
-SIGNAL_KEYS = ("gmail_category", "bulk", "has_temporal")
-CONDITION_KEYS = ("sender", "domain", "subject") + SIGNAL_KEYS
+CONDITION_KEYS = ("sender", "domain", "subject")
 ACTIONS = ("skip", "process")
 
 
@@ -24,15 +23,8 @@ class Rule:
     sender: tuple[str, ...] = ()
     domain: tuple[str, ...] = ()
     subject: tuple[re.Pattern, ...] = ()
-    gmail_category: tuple[str, ...] = ()
-    bulk: bool | None = None
-    has_temporal: bool | None = None
 
-    @property
-    def is_signal_rule(self) -> bool:
-        return bool(self.gmail_category) or self.bulk is not None or self.has_temporal is not None
-
-    def matches(self, address: str, subject: str, signals: dict) -> bool:
+    def matches(self, address: str, subject: str) -> bool:
         address = address.lower()
         host = address.rpartition("@")[2]
         if self.sender and not any(fnmatch.fnmatchcase(address, p) for p in self.sender):
@@ -41,20 +33,7 @@ class Rule:
             return False
         if self.subject and not any(p.search(subject) for p in self.subject):
             return False
-        if self.gmail_category and signals.get("gmail_category") not in self.gmail_category:
-            return False
-        if self.bulk is not None and bool(signals.get("bulk")) != self.bulk:
-            return False
-        if self.has_temporal is not None and bool(signals.get("has_temporal")) != self.has_temporal:
-            return False
         return True
-
-
-@dataclass
-class RuleDecision:
-    rule: Rule | None = None
-    # Disabled signal rules that would have skipped the message; measured in shadow mode.
-    would_skip: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -62,17 +41,9 @@ class RuleSet:
     rules: list[Rule] = field(default_factory=list)
     inboxes: dict[str, str] = field(default_factory=dict)
 
-    def decide(self, address: str, subject: str, signals: dict) -> RuleDecision:
-        decision = RuleDecision()
-        for rule in self.rules:
-            if not rule.matches(address, subject, signals):
-                continue
-            if rule.enabled:
-                if decision.rule is None:
-                    decision.rule = rule
-            elif rule.action == "skip":
-                decision.would_skip.append(rule.id)
-        return decision
+    def decide(self, address: str, subject: str) -> Rule | None:
+        """The first enabled rule that matches, or None."""
+        return next((r for r in self.rules if r.enabled and r.matches(address, subject)), None)
 
     def inbox_name(self, address: str) -> str:
         return self.inboxes.get(address.lower(), address)
@@ -81,7 +52,7 @@ class RuleSet:
 def _list(value, key: str, rule_id: str) -> list:
     if value is None:
         return []
-    if isinstance(value, (str, bool)):
+    if isinstance(value, str):
         return [value]
     if isinstance(value, list):
         return value
@@ -104,25 +75,17 @@ def _parse_rule(raw: dict, index: int) -> Rule:
         subject = tuple(re.compile(str(p)) for p in _list(raw.get("subject"), "subject", rule_id))
     except re.error as exc:
         raise RulesError(f"rule {rule_id}: bad subject pattern: {exc}") from exc
-    for key in ("bulk", "has_temporal"):
-        if key in raw and not isinstance(raw[key], bool):
-            raise RulesError(f"rule {rule_id}: {key} must be true or false")
-    rule = Rule(
+    enabled = raw.get("enabled", True)
+    if not isinstance(enabled, bool):
+        raise RulesError(f"rule {rule_id}: enabled must be true or false")
+    return Rule(
         id=rule_id,
         action=action,
-        enabled=True,
+        enabled=enabled,
         sender=tuple(str(p).lower() for p in _list(raw.get("sender"), "sender", rule_id)),
         domain=tuple(str(d).lower().lstrip("@") for d in _list(raw.get("domain"), "domain", rule_id)),
         subject=subject,
-        gmail_category=tuple(str(c).lower() for c in _list(raw.get("gmail_category"), "gmail_category", rule_id)),
-        bulk=raw.get("bulk"),
-        has_temporal=raw.get("has_temporal"),
     )
-    # Signal rules stay off until the maintainer enables them after measuring them.
-    enabled = raw.get("enabled", not rule.is_signal_rule)
-    if not isinstance(enabled, bool):
-        raise RulesError(f"rule {rule_id}: enabled must be true or false")
-    return replace(rule, enabled=enabled)
 
 
 def parse_rules(data) -> RuleSet:

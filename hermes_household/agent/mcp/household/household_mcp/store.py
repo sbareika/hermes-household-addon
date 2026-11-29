@@ -20,12 +20,12 @@ CREATE TABLE IF NOT EXISTS messages (
     message_id TEXT NOT NULL,
     sender TEXT, subject TEXT, sent TEXT,
     inboxes TEXT NOT NULL DEFAULT '[]',
-    category TEXT, bulk INTEGER, has_temporal INTEGER,
-    rule TEXT, would_skip TEXT NOT NULL DEFAULT '[]',
+    rule TEXT,
     outcome TEXT, reason TEXT, confidence TEXT,
     attempts INTEGER NOT NULL DEFAULT 0,
     items INTEGER NOT NULL DEFAULT 0,
-    first_seen TEXT NOT NULL, updated_at TEXT NOT NULL
+    first_seen TEXT NOT NULL, updated_at TEXT NOT NULL,
+    reported TEXT
 );
 CREATE INDEX IF NOT EXISTS messages_message_id ON messages (message_id);
 CREATE TABLE IF NOT EXISTS tombstones (
@@ -35,8 +35,10 @@ CREATE TABLE IF NOT EXISTS tombstones (
     member TEXT, payload TEXT NOT NULL, created_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS removals (ts TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS calls (ts TEXT NOT NULL, tool TEXT NOT NULL, summary TEXT, ok INTEGER NOT NULL);
+DROP TABLE IF EXISTS calls;
 """
+# Signal measurements, removed in add-on 0.3.0.
+_DROPPED_COLUMNS = ("category", "bulk", "has_temporal", "would_skip")
 
 
 def now_iso() -> str:
@@ -51,6 +53,12 @@ class Store:
         self._memory = sqlite3.connect(":memory:") if self.path == ":memory:" else None
         with self._conn() as conn:
             conn.executescript(_SCHEMA)
+            present = {row["name"] for row in conn.execute("PRAGMA table_info(messages)")}
+            for column in _DROPPED_COLUMNS:
+                if column in present:
+                    conn.execute(f"ALTER TABLE messages DROP COLUMN {column}")
+            if "reported" not in present:
+                conn.execute("ALTER TABLE messages ADD COLUMN reported TEXT")
 
     @contextmanager
     def _conn(self):
@@ -82,16 +90,13 @@ class Store:
             ).fetchone()
         return _message(row) if row else None
 
-    def register(self, gmail_id: str, message_id: str, sender: str, subject: str, sent: str, inboxes: list[str], signals: dict) -> None:
+    def register(self, gmail_id: str, message_id: str, sender: str, subject: str, sent: str, inboxes: list[str]) -> None:
         stamp = now_iso()
         with self._conn() as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO messages (gmail_id, message_id, sender, subject, sent, inboxes, category, bulk,"
-                " has_temporal, first_seen, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    gmail_id, message_id, sender, subject, sent, json.dumps(inboxes),
-                    signals["gmail_category"], int(signals["bulk"]), int(signals["has_temporal"]), stamp, stamp,
-                ),
+                "INSERT OR IGNORE INTO messages (gmail_id, message_id, sender, subject, sent, inboxes, first_seen, updated_at)"
+                " VALUES (?,?,?,?,?,?,?,?)",
+                (gmail_id, message_id, sender, subject, sent, json.dumps(inboxes), stamp, stamp),
             )
 
     def add_inbox(self, gmail_id: str, inbox: str) -> None:
@@ -99,8 +104,8 @@ class Store:
         if record and inbox and inbox not in record["inboxes"]:
             self._update(gmail_id, inboxes=json.dumps(record["inboxes"] + [inbox]))
 
-    def set_rule(self, gmail_id: str, rule: str | None, would_skip: list[str]) -> None:
-        self._update(gmail_id, rule=rule, would_skip=json.dumps(would_skip))
+    def set_rule(self, gmail_id: str, rule: str | None) -> None:
+        self._update(gmail_id, rule=rule)
 
     def bump_attempts(self, gmail_id: str) -> int:
         with self._conn() as conn:
@@ -117,6 +122,18 @@ class Store:
     def set_outcome(self, gmail_id: str, outcome: str, reason: str, confidence: str | None) -> None:
         self._update(gmail_id, outcome=outcome, reason=reason, confidence=confidence)
 
+    def unreported_failures(self) -> list[dict]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT * FROM messages WHERE outcome = 'failed' AND reported IS NULL ORDER BY updated_at"
+            ).fetchall()
+        return [_message(r) for r in rows]
+
+    def mark_reported(self, gmail_ids: list[str]) -> None:
+        stamp = now_iso()
+        with self._conn() as conn:
+            conn.executemany("UPDATE messages SET reported = ? WHERE gmail_id = ?", [(stamp, i) for i in gmail_ids])
+
     def _update(self, gmail_id: str, **fields) -> None:
         columns = ", ".join(f"{k} = ?" for k in fields)
         with self._conn() as conn:
@@ -129,7 +146,6 @@ class Store:
         cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
         with self._conn() as conn:
             deleted = conn.execute("DELETE FROM messages WHERE first_seen < ? AND outcome IS NOT NULL", (cutoff,)).rowcount
-            conn.execute("DELETE FROM calls WHERE ts < ?", (cutoff,))
         return deleted
 
     # --- tombstones and removals ---------------------------------------------------------
@@ -167,69 +183,8 @@ class Store:
         with self._conn() as conn:
             return conn.execute("SELECT COUNT(*) FROM removals WHERE ts >= ?", (cutoff,)).fetchone()[0]
 
-    # --- call log -------------------------------------------------------------------------
-
-    def log_call(self, tool: str, summary: str, ok: bool) -> None:
-        with self._conn() as conn:
-            conn.execute("INSERT INTO calls (ts, tool, summary, ok) VALUES (?,?,?,?)", (now_iso(), tool, summary[:600], int(ok)))
-
-    # --- reports --------------------------------------------------------------------------
-
-    def signal_report(self, days: int = 30) -> list[dict]:
-        """Per signal combination: how many messages, how many produced an item, and the outcomes."""
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
-        with self._conn() as conn:
-            rows = conn.execute(
-                "SELECT category, bulk, has_temporal, COUNT(*) AS messages,"
-                " SUM(CASE WHEN outcome IN ('item_created','item_updated') THEN 1 ELSE 0 END) AS with_items,"
-                " SUM(CASE WHEN outcome = 'pointer' THEN 1 ELSE 0 END) AS pointers"
-                " FROM messages WHERE first_seen >= ? AND outcome IS NOT NULL AND outcome != 'duplicate'"
-                " GROUP BY category, bulk, has_temporal ORDER BY messages DESC",
-                (cutoff,),
-            ).fetchall()
-        return [dict(r) for r in rows]
-
-    def rule_report(self, days: int = 30) -> list[dict]:
-        """Per disabled signal rule: messages it would have skipped, and how many produced an item."""
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
-        with self._conn() as conn:
-            rows = conn.execute(
-                "SELECT would_skip, outcome FROM messages WHERE first_seen >= ? AND would_skip != '[]'"
-                " AND outcome IS NOT NULL",
-                (cutoff,),
-            ).fetchall()
-        report: dict[str, dict] = {}
-        for row in rows:
-            for rule in json.loads(row["would_skip"]):
-                entry = report.setdefault(rule, {"rule": rule, "would_skip": 0, "hid_items_or_pointers": 0})
-                entry["would_skip"] += 1
-                if row["outcome"] in ("item_created", "item_updated", "pointer"):
-                    entry["hid_items_or_pointers"] += 1
-        return sorted(report.values(), key=lambda e: e["rule"])
-
-    def digest_rows(self, days: int = 7) -> dict:
-        """Uncertain skips, rule skips and failures of the last days, for the weekly digest."""
-        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
-        columns = "sender, subject, outcome, rule, reason, confidence, sent"
-        with self._conn() as conn:
-            noise = conn.execute(
-                f"SELECT {columns} FROM messages WHERE first_seen >= ? AND outcome = 'noise' AND confidence = 'low'", (cutoff,)
-            ).fetchall()
-            skipped = conn.execute(
-                f"SELECT {columns} FROM messages WHERE first_seen >= ? AND outcome = 'skipped_rule'"
-                " AND sender NOT IN (SELECT sender FROM messages WHERE first_seen < ?)",
-                (cutoff, cutoff),
-            ).fetchall()
-            failed = conn.execute(f"SELECT {columns} FROM messages WHERE first_seen >= ? AND outcome = 'failed'", (cutoff,)).fetchall()
-        return {
-            "uncertain_noise": [dict(r) for r in noise],
-            "new_sender_rule_skips": [dict(r) for r in skipped],
-            "failed": [dict(r) for r in failed],
-        }
-
 
 def _message(row: sqlite3.Row) -> dict:
     record = dict(row)
     record["inboxes"] = json.loads(record["inboxes"])
-    record["would_skip"] = json.loads(record["would_skip"])
     return record

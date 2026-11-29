@@ -1,7 +1,10 @@
+import sqlite3
+
 import pytest
 from fakes import ics_attachment, make_message
 from household_mcp.intake import PROCESSED, IntakeError
 from household_mcp.settings import MAX_ATTEMPTS
+from household_mcp.store import Store
 
 DUTCH = make_message(
     "a1", subject="Ouderavond", text="Op di 2/2 om 19:00 is de ouderavond. Meld je aan vóór vrijdag.",
@@ -13,7 +16,7 @@ def labels(google, gmail_id):
     return google.message_labels(gmail_id)
 
 
-def test_fetch_returns_new_messages_with_signals_and_attribution(google, intake):
+def test_fetch_returns_new_messages_with_attribution(google, intake):
     google.add(DUTCH)
     batch = intake.fetch_batch()
     [message] = batch["messages"]
@@ -21,7 +24,6 @@ def test_fetch_returns_new_messages_with_signals_and_attribution(google, intake)
     assert message["forwarded_from"] == "parent@gmail.example"
     assert message["from"] == "School <info@school.example>"
     assert message["weekday"] == "Tuesday"
-    assert message["signals"] == {"gmail_category": "primary", "bulk": False, "has_temporal": True}
     assert message["excerpt"].startswith("Op di 2/2")
     assert message["attempt"] == 1
 
@@ -68,13 +70,26 @@ def test_trusted_sender_is_flagged_for_extraction(google, intake, settings):
     assert intake.fetch_batch()["messages"][0]["rule"] == "always_process"
 
 
-def test_disabled_signal_rule_is_only_measured(google, intake, settings, store):
-    settings.rules_file.write_text(
-        "rules:\n  - id: promo\n    action: skip\n    gmail_category: promotions\n    has_temporal: false\n", encoding="utf-8"
-    )
-    google.add(make_message("p1", labels=("INBOX", "CATEGORY_PROMOTIONS"), text="Nieuwe collectie"))
-    assert [m["id"] for m in intake.fetch_batch()["messages"]] == ["p1"]
-    assert store.message("p1")["would_skip"] == ["promo"]
+def test_store_drops_the_old_signal_columns(tmp_path):
+    path = tmp_path / "household.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            "CREATE TABLE messages (gmail_id TEXT PRIMARY KEY, message_id TEXT NOT NULL, sender TEXT, subject TEXT,"
+            " sent TEXT, inboxes TEXT NOT NULL DEFAULT '[]', category TEXT, bulk INTEGER, has_temporal INTEGER,"
+            " rule TEXT, would_skip TEXT NOT NULL DEFAULT '[]', outcome TEXT, reason TEXT, confidence TEXT,"
+            " attempts INTEGER NOT NULL DEFAULT 0, items INTEGER NOT NULL DEFAULT 0,"
+            " first_seen TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        )
+        conn.execute(
+            "INSERT INTO messages (gmail_id, message_id, category, bulk, has_temporal, outcome, first_seen, updated_at)"
+            " VALUES ('o1', '<o1@x>', 'promotions', 1, 0, 'noise', 'x', 'x')"
+        )
+    store = Store(path)
+    with sqlite3.connect(path) as conn:
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(messages)")}
+    assert not columns & {"category", "bulk", "has_temporal", "would_skip"}
+    assert "reported" in columns
+    assert store.message("o1")["outcome"] == "noise"
 
 
 def test_content_includes_text_and_invitation(google, intake):
@@ -135,6 +150,26 @@ def test_message_that_never_completes_fails_after_max_runs(google, intake, store
     batch = intake.fetch_batch()
     assert batch["messages"] == [] and batch["failed"] == 1
     assert store.message("e2")["outcome"] == "failed"
+
+
+def test_gate_prefilter_does_not_use_up_an_attempt(google, intake, store):
+    google.add(make_message("g1"))
+    assert intake.prefilter() == ["g1"]
+    [message] = intake.fetch_batch()["messages"]
+    assert message["attempt"] == 1
+    assert store.message("g1")["attempts"] == 1
+
+
+def test_prefilter_leaves_nothing_when_only_rule_skips_and_duplicates_arrive(google, intake, settings, store):
+    settings.rules_file.write_text("rules:\n  - id: shop\n    action: skip\n    domain: shop.example\n", encoding="utf-8")
+    google.add(make_message("s1", sender="Deals <deals@shop.example>"))
+    google.add(make_message("d1"))
+    intake.fetch_batch()
+    intake.mark("d1", "noise", "x")
+    google.add(make_message("d2", message_id=store.message("d1")["message_id"]))
+    assert intake.prefilter() == []
+    assert store.message("s1")["outcome"] == "skipped_rule"
+    assert store.message("d2")["outcome"] == "duplicate"
 
 
 def test_retention_trashes_old_processed_mail_and_keeps_failed(google, intake):

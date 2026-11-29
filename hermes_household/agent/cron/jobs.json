@@ -8,7 +8,7 @@
       "enabled_toolsets": ["mcp-household_intake"],
       "deliver": "@NOTICE@",
       "failure_deliver": "@MAINTAINER@",
-      "prompt": "Process the mail batch from the run context as described in the mail-intake skill. Your final response is either the Russian notice or exactly [SILENT]."
+      "prompt": "Process new mail as described in the mail-intake skill, starting with mail_fetch_batch. Your final response is either the Russian notice or exactly [SILENT]."
     },
     {
       "name": "household-due-digest",
@@ -19,20 +19,11 @@
       "prompt": "Call digest_due with today's date (YYYY-MM-DD, taken from the run time above). If its items list is empty, answer exactly [SILENT] and nothing else. Otherwise write ONE short message in Russian, informal («ты»), with these groups when they have items: «Срок через 7 дней», «Срок завтра», «Напоминание на сегодня». For each item give the original title unchanged, the due date (for example «до 15 янв»), the amount if there is one, and the short reference. Use the reason and days_left fields to choose the group. Add nothing else: no greeting, no email text."
     },
     {
-      "name": "household-skipped-digest",
-      "schedule": "0 18 * * 0",
-      "script": "household_skipped_digest.py",
-      "no_agent": true,
-      "deliver": "@MAINTAINER@",
-      "failure_deliver": "@MAINTAINER@",
-      "prompt": ""
-    },
-    {
       "name": "household-mail-retention",
       "schedule": "30 3 * * *",
       "script": "household_mail_retention.py",
       "no_agent": true,
-      "deliver": "local",
+      "deliver": "@MAINTAINER@",
       "failure_deliver": "@MAINTAINER@",
       "prompt": ""
     }

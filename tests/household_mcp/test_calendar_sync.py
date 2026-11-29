@@ -4,13 +4,12 @@ import pytest
 from household_mcp.calendar_sync import CalendarError
 from household_mcp.items import ItemError, read_provenance
 
-SIGNALS = {"gmail_category": "primary", "bulk": False, "has_temporal": True}
 
 
 @pytest.fixture
 def mails(store):
     def add(gmail_id, subject="Ouderavond", inbox="mama"):
-        store.register(gmail_id, f"<{gmail_id}@x>", "info@school.example", subject, "2026-01-20T08:00:00+01:00", [inbox], SIGNALS)
+        store.register(gmail_id, f"<{gmail_id}@x>", "info@school.example", subject, "2026-01-20T08:00:00+01:00", [inbox])
         return {"id": gmail_id}
 
     return add

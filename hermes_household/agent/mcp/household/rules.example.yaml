@@ -5,16 +5,11 @@
 #   sender:          address patterns ("*" is a wildcard), for example "noreply@shop.example"
 #   domain:          a domain; subdomains match too
 #   subject:         regular expressions, searched in the subject
-#   gmail_category:  primary, promotions, social, updates or forums (Gmail's own classifier)
-#   bulk:            true or false; has a List-Unsubscribe or "Precedence: bulk" header
-#   has_temporal:    true or false; the text has a date, time or deadline expression
 #
 # action: skip      the message is marked "skipped by rule" and never reaches the model
 # action: process   the message skips triage and goes straight to extraction
 #
-# Rules that use gmail_category, bulk or has_temporal are "signal rules". They are OFF until you
-# add `enabled: true`: first let intake measure them (see docs/household-mail.md), and turn one on
-# only if it would not have hidden any real item.
+# Add `enabled: false` to keep a rule in the file without applying it.
 
 # Optional: show a friendly name instead of the forwarding inbox address.
 inboxes:
@@ -28,9 +23,3 @@ rules:
   - id: school
     action: process
     sender: "*@school.example"
-
-  - id: promo-without-dates
-    action: skip
-    gmail_category: promotions
-    has_temporal: false
-    enabled: false

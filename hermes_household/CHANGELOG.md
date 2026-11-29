@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Mail intake: the scheduled prompt no longer contains any mail text. The script gate handles duplicates, rule skips and over-retried messages, and wakes the agent with a count only; the agent fetches the mail with `mail_fetch_batch`. A hostile subject line can no longer pause the job, and the add-on no longer depends on Hermes' private prompt scanner.
+- Mail rules match sender, domain and subject only. The `gmail_category`, `bulk` and `has_temporal` signals are removed; a rule that still uses them is rejected with an error naming the key. Add `enabled: false` to keep a rule without applying it.
+- The weekly skipped-mail digest (`household-skipped-digest`) is removed. Instead, the nightly retention job sends the maintainer the messages newly marked failed, each once.
+- The `signals` maintenance command is removed. The store drops the old signal columns on start.
+- The household servers no longer keep their own call log: Hermes already stores every tool call of a run with its arguments in `state.db`. The `calls` table is dropped on start.
+
 ## 0.2.5
 
 - The mail intake and due-digest jobs no longer have the `memory` tool. An email (or a calendar title made from one) could otherwise have told the agent to remember something, which the chat would later treat as fact. The chat keeps its memory.

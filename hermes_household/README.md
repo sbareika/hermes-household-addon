@@ -25,7 +25,7 @@ A thin Home Assistant add-on that runs the upstream [Hermes Agent](https://githu
 | `llm_api_key` | API key for that endpoint. Secret. |
 | `llm_model` | Model name, for example `gemini-flash-latest` or an Azure OpenAI deployment name. |
 | `family_calendar_id` | ID of the Family Google calendar the mail intake writes to (calendar settings > Integrate calendar). Only needed for [household mail](#household-mail). |
-| `maintainer_chat_id` | Telegram chat ID that receives trial-run notices, the weekly mail digest and job failure alerts. Default: the first allowed user. |
+| `maintainer_chat_id` | Telegram chat ID that receives trial-run notices, the list of mail that could not be processed and job failure alerts. Default: the first allowed user. |
 | `shadow_mode` | `true` (default): mail is processed and reported, but nothing is written to the calendar. Turn it off to write entries. |
 | `mail_retention_days` | Days before processed mail in the bot mailbox is moved to the bin (default 60). |
 
@@ -75,14 +75,11 @@ Two small MCP servers, `household-intake` and `household-family` (`agent/mcp/hou
 
 | Job | When | What it does |
 | --- | --- | --- |
-| `household-mail-intake` | every 15 minutes | A script fetches the next batch of mail (dedup, rules, signals). If there is none, nothing else runs and no model is called. Otherwise the agent applies the `mail-intake` skill and sends one Russian notice, or `[SILENT]`. |
+| `household-mail-intake` | every 15 minutes | A script handles the mail that needs no model (duplicates, rule skips, messages over the retry limit). If nothing is left, no model is called. Otherwise it wakes the agent with only a count; the agent fetches the mail with `mail_fetch_batch`, applies the `mail-intake` skill and sends one Russian notice, or `[SILENT]`. |
 | `household-due-digest` | daily 08:00 | The agent lists deadlines due in 7 days or tomorrow and reminders starting today, or stays silent. |
-| `household-skipped-digest` | Sunday 18:00 | A script (no model) sends the maintainer the uncertain skips, new-sender rule skips and failed messages of the week. |
-| `household-mail-retention` | daily 03:30 | A script (no model) moves processed mail older than `mail_retention_days` to the bin. |
+| `household-mail-retention` | daily 03:30 | A script (no model) moves processed mail older than `mail_retention_days` to the bin, then sends the maintainer the messages newly marked failed (sender, subject, reason), each once. Silent when there are none. |
 
-The intake script replaces any email text that Hermes' prompt scanner would reject (for example "ignore previous instructions"), because Hermes pauses a job whose prompt trips the scanner, and one hostile email would otherwise stop intake. The agent can still read the message with `mail_get_content`.
-
-To see what the signals and the disabled signal rules would have skipped, run inside the container: `/command/s6-setuidgid hermes sh -c 'cd /opt/household/agent/mcp/household && python3 -m household_mcp.cli signals'`.
+No mail text enters the scheduled prompt. Hermes scans that prompt for injection phrases and pauses the job when it finds one, so one hostile subject line would otherwise stop intake. Mail reaches the agent only as tool results, which Hermes marks as untrusted.
 
 Personal settings live outside the repository: the calendar ID is an add-on option, and the mail rules are `household/rules.yaml` in the config folder (start from [rules.example.yaml](agent/mcp/household/rules.example.yaml)). The one-time Google authorization runs on a laptop: `python3 -m household_mcp.bootstrap --client-secret client_secret.json` from `agent/mcp/household/`, then upload the token file as `household/google-token.json`.
 
