@@ -69,3 +69,9 @@ cron:
 
 # Strangers get no reply and no pairing code.
 unauthorized_dm_behavior: ignore
+
+# No "shutting down" / "back online" messages: the home channel is the family chat, and the nightly
+# cold backup restarts the add-on. The send could also outlast the ~3 s that s6 gives the gateway to
+# stop, so the gateway was killed mid-shutdown.
+telegram:
+  gateway_restart_notification: false

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1
+
+- The gateway no longer posts "shutting down" / "back online" messages to the home channel. The nightly cold backup restarts the add-on, so the family chat got them every night, and the send could outlast the few seconds the container gives the gateway to stop.
+- Mail intake: a delivery or visit booked for a time window when someone has to be at home (a grocery delivery slot, a technician) becomes a calendar event instead of being dropped as an order update.
+
 ## 0.3.0
 
 - Mail intake: the scheduled prompt no longer contains any mail text. The script gate handles duplicates, rule skips and over-retried messages, and wakes the agent with a count only; the agent fetches the mail with `mail_fetch_batch`. A hostile subject line can no longer pause the job, and the add-on no longer depends on Hermes' private prompt scanner.

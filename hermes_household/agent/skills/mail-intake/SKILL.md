@@ -26,11 +26,11 @@ Process every message in the batch, one after another. **Call `mail_mark` exactl
 
 Classify the message as `event`, `deadline`, `reminder`, `pointer` or `noise`.
 
-- `event`: something to attend (parents' evening, concert, trip, appointment, party, study day).
+- `event`: something to attend (parents' evening, concert, trip, appointment, party, study day). A delivery or visit booked for a time window when someone has to be at home (groceries, furniture, a technician) is an `event` too.
 - `deadline`: something to do by a date (pay, register, hand in, reply, bring something).
 - `reminder`: something to act on before a future date (contract or subscription ends, renewal, cancellation window, a certificate or passport expires).
 - `pointer`: the email only says that information is waiting somewhere else ("you have a new message in Parro", "new Magister message"). Name the system.
-- `noise`: everything else: promotions, shop newsletters, order and shipping updates, social notifications, security alerts, receipts, surveys, and mail that mentions dates but asks the family neither to attend nor to act.
+- `noise`: everything else: promotions, shop newsletters, order and shipping updates without a booked time window, social notifications, security alerts, receipts, surveys, and mail that mentions dates but asks the family neither to attend nor to act.
 
 Rules for judging:
 - Prefer not to miss things. A missed deadline is worse than a false notice. When unsure between `noise` and the others, read the content (step 2) before deciding.
