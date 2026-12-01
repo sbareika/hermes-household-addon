@@ -83,6 +83,8 @@ No mail text enters the scheduled prompt. Hermes scans that prompt for injection
 
 Personal settings live outside the repository: the calendar ID is an add-on option, and the mail rules are `household/rules.yaml` in the config folder (start from [rules.example.yaml](agent/mcp/household/rules.example.yaml)). The one-time Google authorization runs on a laptop: `python3 -m household_mcp.bootstrap --client-secret client_secret.json` from `agent/mcp/household/`, then upload the token file as `household/google-token.json`.
 
+Day-to-day operation (shadow mode, rules, failed mail, pausing and rollback): [docs/household-mail.md](../docs/household-mail.md).
+
 ## Crash recovery
 
 The gateway runs in the foreground (`--no-supervise`), so if it crashes the container exits. Home Assistant only restarts an exited add-on when **Watchdog** is on (Info tab, off by default). The `watchdog` key in `config.yaml` is a URL health check, and this add-on has no port to check, so it is not used.
