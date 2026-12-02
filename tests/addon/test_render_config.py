@@ -134,3 +134,13 @@ def test_parro_on_without_the_media_mapping_says_so(render, capsys):
     with pytest.raises(SystemExit):
         render.run(**PARRO)
     assert "media" in capsys.readouterr().err
+
+
+def test_the_parro_section_of_the_bot_persona_exists_only_while_parro_is_on(render):
+    render.run()
+    assert "Parro" not in (render.HERMES_HOME / "SOUL.md").read_text(encoding="utf-8")
+    render.run(**PARRO)
+    soul = (render.HERMES_HOME / "SOUL.md").read_text(encoding="utf-8")
+    assert "## Parro" in soul and "At most 10 photos" in soul and "household assistant" in soul
+    render.run()
+    assert "## Parro" not in (render.HERMES_HOME / "SOUL.md").read_text(encoding="utf-8")

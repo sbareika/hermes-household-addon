@@ -93,6 +93,14 @@ def parro_enabled(options: dict) -> bool:
     return bool(options.get("parro_enabled"))
 
 
+def render_soul(options: dict) -> str:
+    """SOUL.md, plus the Parro section only while Parro is on, so the bot never claims tools it does not have."""
+    text = (AGENT_DIR / "SOUL.md").read_text(encoding="utf-8")
+    if parro_enabled(options):
+        text = text.rstrip("\n") + "\n" + (AGENT_DIR / "SOUL.parro.md").read_text(encoding="utf-8")
+    return text
+
+
 def parro_paths() -> dict:
     return {
         "password_file": str(PARRO_DIR / "password"),
@@ -288,7 +296,7 @@ def main() -> None:
     config.write_text(render_config(options), encoding="utf-8")
     own(config, 0o640)
 
-    shutil.copyfile(AGENT_DIR / "SOUL.md", HERMES_HOME / "SOUL.md")
+    (HERMES_HOME / "SOUL.md").write_text(render_soul(options), encoding="utf-8")
     own(HERMES_HOME / "SOUL.md", 0o644)
 
     settings = HOUSEHOLD_DIR / "settings.json"

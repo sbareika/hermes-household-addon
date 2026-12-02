@@ -42,7 +42,7 @@ Larger personal files (for example sender rule lists in later changes) go in the
 
 No file other than the add-on manifest may be named `config.*`: the Supervisor reads every such file in the repository as an add-on manifest.
 
-- `run.sh` renders `agent/hermes.template.yaml` and the options into `/config/hermes` (`HERMES_HOME`), copies `agent/SOUL.md`, and hands over to the upstream entrypoint, which runs the gateway in the foreground.
+- `run.sh` renders `agent/hermes.template.yaml` and the options into `/config/hermes` (`HERMES_HOME`), writes `SOUL.md` (`agent/SOUL.md`, plus `agent/SOUL.parro.md` while Parro is on), and hands over to the upstream entrypoint, which runs the gateway in the foreground.
 - Managed files (`config.yaml`, `SOUL.md` and the managed keys of `.env`) are rewritten on every start, so the release always wins. Memory, sessions and anything else the agent creates are kept.
 - The agent runs as the unprivileged `hermes` user. The Hermes dashboard is not started.
 - The single profile is the default Hermes profile (`HERMES_HOME` itself). There is no separate `household` profile yet; later changes can add one.
