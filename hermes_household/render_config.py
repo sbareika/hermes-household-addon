@@ -19,7 +19,7 @@ TIMEZONE = "Europe/Amsterdam"
 HERMES_UID = int(os.environ.get("HERMES_UID", "10000"))
 HERMES_GID = int(os.environ.get("HERMES_GID", "10000"))
 
-# Parro. The folder with the password, the tokens and the photo queue is private to the agent user. The
+# Parro. The folder with the password and the tokens is private to the agent user. The
 # archive is in the media folder, so the Home Assistant media browser shows it. The library's cache is
 # in the Hermes cache folder, which the backup excludes.
 PARRO_DIR = HOUSEHOLD_DIR / "parro"

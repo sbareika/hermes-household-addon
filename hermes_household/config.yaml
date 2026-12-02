@@ -18,7 +18,7 @@ ingress: false
 map:
   - type: app_config
     read_only: false
-  # The Parro archive and photos live in /media/parro, where the Home Assistant media browser shows them.
+  # The Parro archive (photos, videos, documents) lives in /media/parro, where the Home Assistant media browser shows them.
   - type: media
     read_only: false
 # The agent state is a live SQLite database, so back it up while the add-on is stopped.

@@ -37,16 +37,6 @@
       "deliver": "@NOTICE@",
       "failure_deliver": "@MAINTAINER@",
       "prompt": "Process what changed in Parro as described in the parro-intake skill. Your final response is either the Russian notice or exactly [SILENT]."
-    },
-    {
-      "name": "household-parro-photos",
-      "schedule": "7 * * * *",
-      "requires": "parro",
-      "script": "household_parro_photos.py",
-      "no_agent": true,
-      "deliver": "@MAINTAINER@",
-      "failure_deliver": "@MAINTAINER@",
-      "prompt": ""
     }
   ]
 }

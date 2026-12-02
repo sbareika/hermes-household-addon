@@ -2,6 +2,7 @@
 
 ## 0.4.1
 
+- Parro photos are no longer sent on their own: the job `household-parro-photos`, its script, the photo queue and the `hermes send` code are removed (the job is retired at the next start). Ask the bot in the chat to show photos; it reads them with `parro_attachment` and Hermes sends them. The archive in `/media/parro` is kept.
 - `parro-intake` skill: the family now hears about new school content that holds no date or action. The notice has a `📰 Новое в Parro` section with one line per new announcement, newsletter or teacher message that did not become a calendar entry, and one count line per chat for new messages from other parents. Before, only calendar changes were reported. Nothing is reported for the family's own messages, duplicates, or announcements that only hold photos.
 - `parro-intake` skill: take announcement text from `parro_announcements` when Parro answers `parro_announcement` with an error (HTTP 500 for some announcements), read attachments only when the item lists them, and skip a single failing item instead of stopping the run.
 

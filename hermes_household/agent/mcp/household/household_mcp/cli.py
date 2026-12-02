@@ -2,8 +2,7 @@
 
     gate             handles mail that needs no model; prints a count for the intake agent run, or wakes nobody
     retention        moves old processed mail to the bin, then lists mail newly marked failed
-    parro-monitor    runs the Parro sync, queues new photos, prints a snapshot of the archive state
-    parro-photos     sends the queued Parro photos to the family chat
+    parro-monitor    runs the Parro sync and prints a snapshot of the archive state
 
 Scripts never involve a model, so untrusted sender and subject text has no path to one here.
 """
@@ -51,14 +50,11 @@ def retention(ctx: Context) -> str:
 
 def main(argv: list[str] | None = None, ctx: Context | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("gate", "retention", "parro-monitor", "parro-photos"))
+    parser.add_argument("command", choices=("gate", "retention", "parro-monitor"))
     args = parser.parse_args(argv)
     try:
         if args.command == "parro-monitor":
             text = parro.monitor(parro.ParroSettings.from_env())
-        elif args.command == "parro-photos":
-            parro.deliver_photos(parro.ParroSettings.from_env())
-            text = ""
         else:
             ctx = ctx or Context.from_env()
             text = gate(ctx) if args.command == "gate" else retention(ctx)
