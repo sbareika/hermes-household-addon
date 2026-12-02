@@ -43,14 +43,14 @@ item_upsert({"kind": "event", "title": "<title as written>", "summary_ru": "<one
 
 - `invitation_uid` is `parro:<id>` and makes the server update the existing entry instead of duplicating it. Do not call `items_find` first for the item itself.
 - A start time inside the day (`2026-12-18T14:30:00+01:00`) is a timed event. An all-day item is `start` as `YYYY-MM-DD`. A several-day item is all-day with `end` as the last day, not the day after.
-- Read the description and, if the item has attachments, `parro_attachment` with `announcement_id: <id>` and `all: true`, `no_images: true`. Look for deadlines and reminders inside (bring, pay, hand in, register) and make them separate `deadline` or `reminder` items with `source.ref` `parro:<id>`. The same rules as below apply.
+- Read the description and, only if the item lists attachments, `parro_attachment` with `announcement_id: <id>` and `all: true`, `no_images: true`. Look for deadlines and reminders inside (bring, pay, hand in, register) and make them separate `deadline` or `reminder` items with `source.ref` `parro:<id>`. The same rules as below apply.
 - If the item asks parents to sign up as helpers, or wants an answer in the app (`rsvpRequired`), you cannot do it. Say so in the notice (see the end).
 
 For a `gone` calendar item: call `items_find` from today to 390 days ahead (`kind: "event"`; a range of more than 400 days is refused) and look for the entry whose `invitation_uid` is `parro:<id>`. If there is one, `item_upsert({"source": {"system": "Parro", "ref": "parro:<id>", "subject": "<its title>"}}, "mark_cancelled", match_id="<ref>")`. If there is none, or its date is in the past, do nothing.
 
 ## Announcements (`announcement:<id>`)
 
-Call `parro_announcement(id)`. If it lists attachments, read the PDFs, Word files and web pages with `parro_attachment(announcement_id=<id>, all=true, no_images=true)`. Photos and videos are sent to the family separately, so ignore them. If a newsletter PDF comes back without text (a scan), no items can come from it: mention in the notice that a newsletter arrived and that its text could not be read.
+`parro_announcements` already returns the full text and the attachment list of each announcement, so take them from there when you have called it (always on a baseline). Otherwise call `parro_announcement(id)`. If Parro answers it with an error (HTTP 500 happens for some announcements, a Parro bug), do not stop: find the announcement in `parro_announcements` (`limit: 30`) and use that text. Call `parro_attachment(announcement_id=<id>, all=true, no_images=true)` only when the announcement lists attachments, to read the PDFs, Word files and web pages; "This has no attachments" means you should not have asked. Photos and videos are sent to the family separately, so ignore them. If a newsletter PDF comes back without text (a scan), no items can come from it: mention in the notice that a newsletter arrived and that its text could not be read.
 
 Source: `{"system": "Parro", "ref": "parro-ann:<id>", "sender": "<author>", "subject": "<title>", "date": "<YYYY-MM-DD of the announcement>"}`.
 
@@ -113,7 +113,7 @@ Results and what to do with them:
 - `suppressed`: a family member removed this item earlier. Report nothing.
 - `shadow: true` in a result means the run is a trial and nothing was written. Still report the items, marked as trial (below).
 
-If a tool fails (Parro or the calendar is unavailable), stop. Do not guess. Answer `[SILENT]` only if nothing was written, otherwise report what was written.
+If a tool fails because Parro or the calendar is unavailable, stop and do not guess. A single item that Parro cannot return (an error for one ID) is not that: skip that item and carry on with the rest. Answer `[SILENT]` only if nothing was written, otherwise report what was written.
 
 ## The notice (your final response)
 

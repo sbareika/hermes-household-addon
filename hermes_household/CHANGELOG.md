@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- `parro-intake` skill: take announcement text from `parro_announcements` when Parro answers `parro_announcement` with an error (HTTP 500 for some announcements), read attachments only when the item lists them, and skip a single failing item instead of stopping the run.
+
 ## 0.4.0
 
 - Parro (off by default, option `parro_enabled`): the image has the pinned `parro-api-client` in its own environment, `/opt/parro`. When on, the add-on writes the Parro password to a 0600 file, renders a read-only `parro` MCP server with an include-list of read tools, adds `mcp-parro` to the chat, maps `media` and allows only `/media/parro` as a media folder (`gateway.strict` on, `gateway.trust_recent_files` off). Two scripts, `household_parro_monitor.py` and `household_parro_photos.py`, are installed.
