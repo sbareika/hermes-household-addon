@@ -2,6 +2,8 @@
 
     gate             handles mail that needs no model; prints a count for the intake agent run, or wakes nobody
     retention        moves old processed mail to the bin, then lists mail newly marked failed
+    parro-monitor    runs the Parro sync, queues new photos, prints a snapshot of the archive state
+    parro-photos     sends the queued Parro photos to the family chat
 
 Scripts never involve a model, so untrusted sender and subject text has no path to one here.
 """
@@ -11,6 +13,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from . import parro
 from .app import Context
 
 SILENT = '{"wakeAgent": false}'
@@ -48,14 +51,17 @@ def retention(ctx: Context) -> str:
 
 def main(argv: list[str] | None = None, ctx: Context | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("gate", "retention"))
+    parser.add_argument("command", choices=("gate", "retention", "parro-monitor", "parro-photos"))
     args = parser.parse_args(argv)
     try:
-        ctx = ctx or Context.from_env()
-        if args.command == "gate":
-            text = gate(ctx)
+        if args.command == "parro-monitor":
+            text = parro.monitor(parro.ParroSettings.from_env())
+        elif args.command == "parro-photos":
+            parro.deliver_photos(parro.ParroSettings.from_env())
+            text = ""
         else:
-            text = retention(ctx)
+            ctx = ctx or Context.from_env()
+            text = gate(ctx) if args.command == "gate" else retention(ctx)
     except Exception as exc:  # a non-zero exit makes Hermes deliver an error alert
         print(f"household {args.command} failed: {exc}", file=sys.stderr)
         return 1

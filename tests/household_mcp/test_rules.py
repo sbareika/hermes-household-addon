@@ -1,7 +1,11 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from household_mcp.rules import RulesError, load_rules, parse_rules
+from household_mcp.rules import RuleSet, RulesError, load_rules, parse_rules
+
+NOTIFICATION = "no-reply@" + "mail.parro.com"  # a subdomain of the vendor domain, built so no address is in the file
+
 
 def test_missing_rules_file_means_no_rules(tmp_path):
     rules = load_rules(tmp_path / "rules.yaml")
@@ -55,7 +59,18 @@ def test_loads_yaml_file(tmp_path):
 def test_example_rules_file_is_valid():
     path = Path(__file__).parents[2] / "hermes_household/agent/mcp/household/rules.example.yaml"
     rules = load_rules(path)
-    assert [r.id for r in rules.rules] == ["webshop-noise", "school"]
+    assert [r.id for r in rules.rules] == ["webshop-noise", "school", "parro-notifications"]
+
+
+def test_the_parro_rule_in_the_example_is_off_until_enabled():
+    path = Path(__file__).parents[2] / "hermes_household/agent/mcp/household/rules.example.yaml"
+    rules = load_rules(path)
+    parro = rules.rules[2]
+    assert not parro.enabled
+    assert rules.decide(NOTIFICATION, "Nieuw bericht") is None
+    parro = replace(parro, enabled=True)
+    assert RuleSet([parro]).decide(NOTIFICATION, "Nieuw bericht").id == "parro-notifications"
+    assert RuleSet([parro]).decide("juf@school.example", "Nieuw bericht") is None
 
 
 @pytest.mark.parametrize(

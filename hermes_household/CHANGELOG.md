@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Parro (off by default, option `parro_enabled`): the image has the pinned `parro-api-client` in its own environment, `/opt/parro`. When on, the add-on writes the Parro password to a 0600 file, renders a read-only `parro` MCP server with an include-list of read tools, adds `mcp-parro` to the chat, maps `media` and allows only `/media/parro` as a media folder (`gateway.strict` on, `gateway.trust_recent_files` off). Two scripts, `household_parro_monitor.py` and `household_parro_photos.py`, are installed.
+- `effective_tools.py` also fails on a `parro_` tool outside the include-list, a set `PARRO_ALLOW_*` variable, or a `household-parro` job with other tools than Parro and intake tools.
+- `sync_jobs.py` passes `monitor_script` to jobs and updates it when it changes. A job that names a feature in `requires` is paused while the feature is off and resumed when it is on; a pause made by hand is left alone.
+- New jobs `household-parro` (every 15 minutes, a monitor job: no model call while Parro is unchanged) and `household-parro-photos` (hourly, no model), both paused while `parro_enabled` is off. New skill `parro-intake`.
+- `rules.example.yaml` has the `parro-notifications` rule (skip emails from the domain `parro.com`), disabled by default. `item_upsert` documents sources other than mail.
+
 ## 0.3.1
 
 - The gateway no longer posts "shutting down" / "back online" messages to the home channel. The nightly cold backup restarts the add-on, so the family chat got them every night, and the send could outlast the few seconds the container gives the gateway to stop.

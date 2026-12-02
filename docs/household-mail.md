@@ -21,6 +21,27 @@ next run without a restart.
 - `action: process` for trusted senders (school, club). The model skips triage and reads the content.
 - `enabled: false` keeps a rule in the file without applying it.
 
+## Parro notification emails
+
+Parro emails (domain `parro.com`) only say that something new is waiting in the app. They are
+classified as a pointer and produce a "check Parro" notice, until the add-on reads Parro itself (option
+`parro_enabled`, see the [README](../hermes_household/README.md#parro)). When that works, turn on the rule
+`parro-notifications` in `household/rules.yaml` (it is in the
+[example](../hermes_household/agent/mcp/household/rules.example.yaml) with `enabled: false`):
+
+```yaml
+  - id: parro-notifications
+    action: skip
+    domain: parro.com
+```
+
+- The emails are then skipped by rule, no notice is sent, and the new content reaches the family from the
+  `household-parro` job within 15 minutes (photos within the hour).
+- While Parro cannot be read, the family gets nothing from Parro, because these emails are skipped. The
+  maintainer gets a failure alert, at most one per 6 hours.
+- **Remove or disable the rule again when `parro_enabled` is turned off.** Otherwise nobody hears about new
+  Parro content. The next Parro email then produces a pointer notice again.
+
 ## What happens to a message
 
 Each message in the bot mailbox gets the Gmail label `household/processed` and a label with its outcome

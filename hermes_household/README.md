@@ -28,6 +28,9 @@ A thin Home Assistant add-on that runs the upstream [Hermes Agent](https://githu
 | `maintainer_chat_id` | Telegram chat ID that receives trial-run notices, the list of mail that could not be processed and job failure alerts. Default: the first allowed user. |
 | `shadow_mode` | `true` (default): mail is processed and reported, but nothing is written to the calendar. Turn it off to write entries. |
 | `mail_retention_days` | Days before processed mail in the bot mailbox is moved to the bin (default 60). |
+| `parro_enabled` | `false` (default). Turn on to read the family's Parro parent account, read-only. See [Parro](#parro). |
+| `parro_username` | Parro parent account login. Required when `parro_enabled` is on. |
+| `parro_password` | Parro parent account password. Secret. Required when `parro_enabled` is on. |
 
 To switch to the Azure OpenAI fallback, change `llm_base_url`, `llm_api_key` and `llm_model` and restart.
 
@@ -78,12 +81,28 @@ Two small MCP servers, `household-intake` and `household-family` (`agent/mcp/hou
 | `household-mail-intake` | every 15 minutes | A script handles the mail that needs no model (duplicates, rule skips, messages over the retry limit). If nothing is left, no model is called. Otherwise it wakes the agent with only a count; the agent fetches the mail with `mail_fetch_batch`, applies the `mail-intake` skill and sends one Russian notice, or `[SILENT]`. |
 | `household-due-digest` | daily 08:00 | The agent lists deadlines due in 7 days or tomorrow and reminders starting today, or stays silent. |
 | `household-mail-retention` | daily 03:30 | A script (no model) moves processed mail older than `mail_retention_days` to the bin, then sends the maintainer the messages newly marked failed (sender, subject, reason), each once. Silent when there are none. |
+| `household-parro` | every 15 minutes | Only with `parro_enabled`. A monitor script runs the Parro `sync` and prints a snapshot of IDs and versions. Hermes calls no model while the snapshot is unchanged. When it changed, the agent reads what is new with the `mcp-parro` tools, applies the `parro-intake` skill and sends one Russian notice, or `[SILENT]`. A failing `sync` alerts the maintainer and calls no model. |
+| `household-parro-photos` | hourly (minute 7) | Only with `parro_enabled`. A script (no model) sends the queued Parro photos to the family chat as albums, with the title of their announcement as caption. Silent when the queue is empty. |
+
+Jobs of a feature are paused while its option is off and resumed when it is on again. A job you pause by hand stays paused.
 
 No mail text enters the scheduled prompt. Hermes scans that prompt for injection phrases and pauses the job when it finds one, so one hostile subject line would otherwise stop intake. Mail reaches the agent only as tool results, which Hermes marks as untrusted.
 
 Personal settings live outside the repository: the calendar ID is an add-on option, and the mail rules are `household/rules.yaml` in the config folder (start from [rules.example.yaml](agent/mcp/household/rules.example.yaml)). The one-time Google authorization runs on a laptop: `python3 -m household_mcp.bootstrap --client-secret client_secret.json` from `agent/mcp/household/`, then upload the token file as `household/google-token.json`.
 
 Day-to-day operation (shadow mode, rules, failed mail, pausing and rollback): [docs/household-mail.md](../docs/household-mail.md).
+
+## Parro
+
+Off by default. With `parro_enabled` on, the add-on reads the family's Parro parent account (school announcements, newsletters, calendar, chats, photos) with the unofficial `parro-api-client` library, pinned in `parro-requirements.txt` and installed in its own environment, `/opt/parro`. Reading is read-only: the library's write tools exist only behind `PARRO_ALLOW_*` switches, which are never set, and the agent gets a short include-list of read tools.
+
+- **Credentials.** `render_config.py` writes the password to `/config/household/parro/password` (0600, agent user only). It is never put in the environment of a server, in `config.yaml` or in the log. Changing `parro_password` deletes the stored tokens, which also clears the library's "login rejected" lock. Turning Parro off removes the password and the tokens.
+- **Archive.** `/media/parro` (the add-on's `media` mapping, read-write), visible in the Home Assistant media browser. Expect several GB per school year, mostly photos and videos; it is not part of the add-on backup. The library's cache is in `/config/hermes/cache/parro`, which the backup excludes.
+- **Media rules.** While Parro is on, `gateway.strict` is on and `gateway.trust_recent_files` is off, with `/media/parro` as the only allowed media folder. Without both settings Hermes delivers any recently written file from anywhere.
+- **Tools.** The family chat gets the `mcp-parro` toolset. `agent/check/effective_tools.py` also fails if a `parro_` tool outside the include-list is visible, if a `PARRO_ALLOW_*` variable is set, or if the `household-parro` job has any tool other than the Parro and intake tools.
+- **Scripts.** `household_parro_monitor.py` runs the library's `sync`, queues new photos and prints a snapshot of IDs and versions (Hermes' monitor mode wakes the model only when it changes). `household_parro_photos.py` sends queued photos with `hermes send`, as albums, using hard links that have an image extension, because `sync` saves photos without one. Both exit non-zero when something fails, which makes Hermes alert the maintainer.
+
+- **Jobs and skill.** `household-parro` uses the `parro-intake` skill (`agent/skills/parro-intake/`), and `household-parro-photos` the photo script. Calendar items become events with the reference `parro:<id>` (a changed item updates its entry, an item that disappeared from Parro is marked as possibly cancelled), announcements and chat messages follow the same extraction and triage rules as mail. The Parro job gets the Parro read tools and the household intake tools, no `web`, `vision` or `memory`. Mail notification emails from Parro are skipped by a rule in `rules.yaml`, see [Household mail](../docs/household-mail.md#parro-notification-emails).
 
 ## Crash recovery
 
@@ -128,3 +147,9 @@ Recorded on the Dell Wyse 5070 (Celeron J4105, 8 GB):
 - Build time: about 3 min 10 s for the first build (rebuilds with a warm cache take a few seconds)
 - Steady-state memory: the agent process holds about 278 MB (container 254 MiB, 3% of RAM), flat over 3.5 hours of idle running with a few chat turns and no restarts. Home Assistant system monitoring showed no memory pressure.
 - Nightly backups: the add-on is backed up cold, so it stops for the duration of Home Assistant's automatic backup (about 8 minutes at 05:32 here, mostly writing the image) and starts again by itself.
+
+Parro client (added to the image, measured on an arm64 laptop; the Wyse is amd64, and wheels exist for both):
+
+- `/opt/parro` takes 78 MB on disk. The image grows from 1111 MB to 1142 MB (compressed, `docker image inspect`), and builds in about 20 s on top of the Hermes layers.
+- With `pymupdf` 2.x the same install would need about 250 MB more (`onnxruntime`, `numpy`), so `pymupdf` is pinned to 1.26.
+- Not yet measured on the Wyse: the build there, and the memory of the `parro` server process.

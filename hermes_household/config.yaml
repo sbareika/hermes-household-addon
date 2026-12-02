@@ -1,5 +1,5 @@
 name: Hermes Household Agent
-version: "0.3.1"
+version: "0.4.0"
 slug: hermes_household
 description: Locked-down Hermes Agent for the family, reachable over Telegram
 url: https://github.com/sbareika/hermes-household-addon
@@ -18,6 +18,9 @@ ingress: false
 map:
   - type: app_config
     read_only: false
+  # The Parro archive and photos live in /media/parro, where the Home Assistant media browser shows them.
+  - type: media
+    read_only: false
 # The agent state is a live SQLite database, so back it up while the add-on is stopped.
 backup: cold
 backup_exclude:
@@ -35,6 +38,9 @@ options:
   maintainer_chat_id: ""
   shadow_mode: true
   mail_retention_days: 60
+  parro_enabled: false
+  parro_username: ""
+  parro_password: ""
 schema:
   telegram_bot_token: password
   telegram_allowed_users: match(^\s*\d+(\s*,\s*\d+)*\s*$)
@@ -47,3 +53,6 @@ schema:
   maintainer_chat_id: str?
   shadow_mode: bool
   mail_retention_days: int(7,365)
+  parro_enabled: bool
+  parro_username: str?
+  parro_password: password?

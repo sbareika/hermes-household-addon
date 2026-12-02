@@ -1,0 +1,8 @@
+# Installed into /opt/parro, a virtual environment of its own (see the Dockerfile).
+# Before changing parro-api-client: read the library diff, especially new MCP tools and PARRO_ALLOW_* switches.
+parro-api-client==0.14.0
+pillow==13.0.0
+pypdf==7.2.0
+# pymupdf 1.28 prints a deprecation warning for `import fitz` to stdout, which is the MCP protocol stream,
+# and 2.x pulls in onnxruntime and numpy (about 200 MB). 1.26 does neither and reads the same PDF text.
+pymupdf==1.26.7

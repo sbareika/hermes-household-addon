@@ -23,3 +23,12 @@ rules:
   - id: school
     action: process
     sender: "*@school.example"
+
+  # Parro (see the add-on README, "Parro"): its notification emails only say that something new is in the
+  # app, and the household-parro job reads the app itself every 15 minutes. While Parro reading works, turn
+  # this on so that these emails produce no "check Parro" notice. Turn it off again (or delete it) when
+  # parro_enabled is off, otherwise nobody hears about new Parro content at all.
+  - id: parro-notifications
+    action: skip
+    domain: parro.com
+    enabled: false

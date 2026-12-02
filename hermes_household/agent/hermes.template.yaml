@@ -11,7 +11,7 @@ providers:
 # browser, web, image, TTS, skills management and the Home Assistant plugin stay off. Scheduled jobs
 # name the household server they need in their own enabled_toolsets (agent/cron/).
 platform_toolsets:
-  telegram: [memory, mcp-household_family]
+  telegram: [memory, mcp-household_family@@PARRO_CHAT_TOOLSET@@]
   cron: [memory, no_mcp]
 
 # The household servers are the only path to the bot's mail and the Family calendar. They run as
@@ -40,6 +40,9 @@ mcp_servers:
       resources: false
       prompts: false
     timeout: 120
+@@PARRO_SERVER@@
+
+@@PARRO_GATEWAY@@
 
 # Unattended runs never approve a flagged action.
 approvals:

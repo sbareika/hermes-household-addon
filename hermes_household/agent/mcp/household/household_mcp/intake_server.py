@@ -48,13 +48,15 @@ def build(ctx: Context | None = None) -> MCPServer:
         action: create, update (needs match_id), mark_cancelled (needs match_id) or add_source (needs
         match_id). match_id is the short reference of an existing entry, such as a3f.
         item: kind (event, deadline, reminder), title (original language), summary_ru (one line,
-        Russian), source ({"id": <message id>}), confidence (high, medium, low), and
+        Russian), source, confidence (high, medium, low), and
         - event: start (YYYY-MM-DD for all-day, or date-time such as 2027-02-02T19:00 in household
           local time; an offset is optional), optional end, or week_ref
           (YYYY-Www) when only the week is known
         - deadline or reminder: due (YYYY-MM-DD), optional lead_days
         - optional: location, amount, uncertainty (what is unsure), invitation_uid, weekday (the
           weekday abbreviation exactly as written in the source, used as a consistency check)
+        source is {"id": <message id>} for mail. For content from another system (Parro) it is
+        {"system": "Parro", "ref": <stable reference>, "sender", "subject", "date"}.
         For mark_cancelled and add_source only source is needed. Returns status created, updated,
         duplicate, cancelled_marked, conflict (a family member edited the entry), or suppressed
         (a family member removed this item before), plus the short reference.
